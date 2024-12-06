@@ -2,8 +2,8 @@
 
 from lxml import etree
 
-def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifier: str, 
-                         issue_number: str, num_pages: int, 
+def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifier: str,
+                         issue_number: str, num_pages: int,
                          image_files: list[str], alto_files: list[str]) -> str:
     """
     Create METS/MODS XML for newspaper issues
@@ -33,14 +33,30 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     origin_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}originInfo", eventType="digitization")
     etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}dateIssued").text = "2024-12-06"
     etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}publisher").text = publisher
- 
+
     title_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}titleInfo")
     etree.SubElement(title_info, "{http://www.loc.gov/mods/v3}title").text = title
 
+    related_item = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}relatedItem", type="host")
+    record_info = etree.SubElement(related_item, "{http://www.loc.gov/mods/v3}recordInfo")
+    etree.SubElement(record_info, "{http://www.loc.gov/mods/v3}recordIdentifier", source="gbv").text = "749501820"
+    etree.SubElement(related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb").text = "2746698-X"
+    related_item_original = etree.SubElement(related_item, "{http://www.loc.gov/mods/v3}relatedItem", type="original")
+    etree.SubElement(related_item_original, "{http://www.loc.gov/mods/v3}identifier", type="zdb").text = "9304-X"
+    """
+                        <mods:titleInfo>
+                            <mods:title>Die Test-Zeitung</mods:title>
+                            <mods:subTitle>Nachrichten aus dem Nirgendwo</mods:subTitle>
+                            <mods:partNumber>Reihe A</mods:partNumber>
+                            <mods:partName>Wirtschaftsteil</mods:partName>
+                        </mods:titleInfo>
+    """
+
     # Identifier
     id_element = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}identifier", type="local")
-    id_element.text = identifier
- 
+    # id_element.text = identifier
+    etree.SubElement(id_element, "{http://www.loc.gov/mods/v3}identifier", type="zdb").text = '2746698-X'
+
     # Issue number
     part = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}part")
     detail = etree.SubElement(part, "{http://www.loc.gov/mods/v3}detail", type="issue")
@@ -53,10 +69,10 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     # Images FileGrp
     fileGrp_images = etree.SubElement(fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="DEFAULT")
     for i, image in enumerate(image_files, 1):
-        file_elem = etree.SubElement(fileGrp_images, "{http://www.loc.gov/METS/}file", 
+        file_elem = etree.SubElement(fileGrp_images, "{http://www.loc.gov/METS/}file",
                                    ID=f"FILE_{i:04d}_DEFAULT",
                                    MIMETYPE="image/jpeg")
-        flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat", 
+        flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat",
                                 attrib={
                                     "LOCTYPE": "URL",
                                     "{http://www.w3.org/1999/xlink}href": image
@@ -65,28 +81,52 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     # ALTO FileGrp
     fileGrp_alto = etree.SubElement(fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="FULLTEXT")
     for i, alto in enumerate(alto_files, 1):
-        file_elem = etree.SubElement(fileGrp_alto, "{http://www.loc.gov/METS/}file", 
+        file_elem = etree.SubElement(fileGrp_alto, "{http://www.loc.gov/METS/}file",
                                    ID=f"FILE_{i:04d}_FULLTEXT",
                                    MIMETYPE="text/xml")
-        flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat", 
+        flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat",
                                 attrib={
                                     "LOCTYPE": "URL",
                                     "{http://www.w3.org/1999/xlink}href": alto
                                 })
 
-    # Add structMap
+    """
+            <mets:mptr LOCTYPE="URL" xlink:href="http://LinkZumMETSdatensatz.de/GA" />
+            <mets:div ID="log_002" TYPE="year" LABEL="Jahrgang 1879" ORDERLABEL="1879">
+                <mets:mptr LOCTYPE="URL" xlink:href="http://LinkZumMETSdatensatz.de/Jahrgang" />
+                <mets:div ID="log_003" TYPE="month" ORDERLABEL="1879-02">
+                    <mets:div ID="log_004" TYPE="day" ORDERLABEL="1879-02-17">
+                        <mets:div ID="log_005" ADMID="amd_01" DMDID="dmd_0001" TYPE="issue" ORDERLABEL="1879-02-17" LABEL="17. Februar 1879, Mittagsausgabe">
+                            <mets:div ID="log_025" TYPE="section" LABEL="Aus der Region" />
+                            <mets:div ID="log_026" TYPE="section" LABEL="Unser Kummerkasten" />
+                            <mets:div ID="log_027" TYPE="section" LABEL="Vermischte Nachrichten">
+                                <mets:div ID="log_030" DMDID="dmd_0002" TYPE="article" LABEL="Sieben auf einen Streich" />
+                                <mets:div ID="log_031" DMDID="dmd_0003" TYPE="article" LABEL="Der Bürgermeister wacht" />
+                                <mets:div ID="log_032" DMDID="dmd_0004" TYPE="article" LABEL="Kein Haus - kein Herd" />
+                            </mets:div>
+                            <mets:div ID="log_028" TYPE="section" LABEL="Anzeigen" />
+                        </mets:div>
+                    </mets:div>
+                </mets:div>
+            </mets:div>
+    """
+
+    # Add logical structMap
+    structMap = etree.SubElement(mets, "{http://www.loc.gov/METS/}structMap", TYPE="LOGICAL")
+    div = etree.SubElement(structMap, "{http://www.loc.gov/METS/}div", ID="log_001", TYPE="newspaper", LABEL=title)
+    etree.SubElement(div, "{http://www.loc.gov/METS/}mptr",
+                     attrib={
+                         "LOCTYPE": "URL",
+                         "{http://www.w3.org/1999/xlink}href": "http://Fixme"
+                    })
+
+    # Add physical structMap
     structMap = etree.SubElement(mets, "{http://www.loc.gov/METS/}structMap", TYPE="PHYSICAL")
     div_sequence = etree.SubElement(structMap, "{http://www.loc.gov/METS/}div", ID="PHYS_0000", TYPE="physSequence")
     for i in range(1, num_pages + 1):
          div_page = etree.SubElement(div_sequence, "{http://www.loc.gov/METS/}div", ID=f"PHYS_{i:04d}", ORDER=f"{i}", TYPE="page")
          etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_DEFAULT")
          etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_FULLTEXT")
-
-    #       <mets:div CONTENTIDS="urn:nbn:de:dieIstNichtEcht" ID="PHYS_0001" ORDER="1" ORDERLABEL="I" TYPE="page">
-    #           <mets:fptr FILEID="FILE_0001_DEFAULT" />
-    #           <mets:fptr FILEID="FILE_0001_FULLTEXT" />
-    #           <mets:fptr FILEID="FILE_0001_THUMBS" />
-    #       </mets:div>
 
     return mets
     # return etree.tostring(mets, pretty_print=True, encoding='unicode')
