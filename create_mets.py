@@ -15,12 +15,12 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     }
 
     # Root element
-    mets = etree.Element("mets", nsmap=nsmap)
+    mets = etree.Element("{http://www.loc.gov/METS/}mets", nsmap=nsmap)
 
     # DMD Section with MODS
-    dmdSec = etree.SubElement(mets, "dmdSec", ID="dmd_0001")
-    mdWrap = etree.SubElement(dmdSec, "mdWrap", MDTYPE="MODS")
-    xmlData = etree.SubElement(mdWrap, "xmlData")
+    dmdSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}dmdSec", ID="dmd_0001")
+    mdWrap = etree.SubElement(dmdSec, "{http://www.loc.gov/METS/}mdWrap", MDTYPE="MODS")
+    xmlData = etree.SubElement(mdWrap, "{http://www.loc.gov/METS/}xmlData")
     mods = etree.SubElement(xmlData, "{http://www.loc.gov/mods/v3}mods")
 
     # Add typeOfResource
@@ -48,35 +48,45 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     number.text = issue_number
 
     # File Section
-    fileSec = etree.SubElement(mets, "fileSec")
+    fileSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}fileSec")
 
     # Images FileGrp
-    fileGrp_images = etree.SubElement(fileSec, "fileGrp", USE="DEFAULT")
+    fileGrp_images = etree.SubElement(fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="DEFAULT")
     for i, image in enumerate(image_files, 1):
-        file_elem = etree.SubElement(fileGrp_images, "file", 
+        file_elem = etree.SubElement(fileGrp_images, "{http://www.loc.gov/METS/}file", 
                                    ID=f"FILE_{i:04d}_DEFAULT",
                                    MIMETYPE="image/jpeg")
-        flocat = etree.SubElement(file_elem, "FLocat", 
+        flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat", 
                                 attrib={
                                     "LOCTYPE": "URL",
                                     "{http://www.w3.org/1999/xlink}href": image
                                 })
 
     # ALTO FileGrp
-    fileGrp_alto = etree.SubElement(fileSec, "fileGrp", USE="FULLTEXT")
+    fileGrp_alto = etree.SubElement(fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="FULLTEXT")
     for i, alto in enumerate(alto_files, 1):
-        file_elem = etree.SubElement(fileGrp_alto, "file", 
+        file_elem = etree.SubElement(fileGrp_alto, "{http://www.loc.gov/METS/}file", 
                                    ID=f"FILE_{i:04d}_FULLTEXT",
                                    MIMETYPE="text/xml")
-        flocat = etree.SubElement(file_elem, "FLocat", 
+        flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat", 
                                 attrib={
                                     "LOCTYPE": "URL",
                                     "{http://www.w3.org/1999/xlink}href": alto
                                 })
 
     # Add structMap
-    structMap = etree.SubElement(mets, "structMap", TYPE="PHYSICAL")
-    div_newspaper = etree.SubElement(structMap, "div", TYPE="NEWSPAPER")
+    structMap = etree.SubElement(mets, "{http://www.loc.gov/METS/}structMap", TYPE="PHYSICAL")
+    div_sequence = etree.SubElement(structMap, "{http://www.loc.gov/METS/}div", ID="PHYS_0000", TYPE="physSequence")
+    for i in range(1, num_pages + 1):
+         div_page = etree.SubElement(div_sequence, "{http://www.loc.gov/METS/}div", ID=f"PHYS_{i:04d}", ORDER=f"{i}", TYPE="page")
+         etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_DEFAULT")
+         etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_FULLTEXT")
+
+    #       <mets:div CONTENTIDS="urn:nbn:de:dieIstNichtEcht" ID="PHYS_0001" ORDER="1" ORDERLABEL="I" TYPE="page">
+    #           <mets:fptr FILEID="FILE_0001_DEFAULT" />
+    #           <mets:fptr FILEID="FILE_0001_FULLTEXT" />
+    #           <mets:fptr FILEID="FILE_0001_THUMBS" />
+    #       </mets:div>
 
     return mets
     # return etree.tostring(mets, pretty_print=True, encoding='unicode')
