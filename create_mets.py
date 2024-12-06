@@ -5,14 +5,13 @@ from lxml import etree
 
 def create_newspaper_mets(issue_date: str, publisher: str, title: str,
                          url_base: str, urn: str, zdb_id: str, zdb_original: str,
-                         issue_number: str, num_pages: int,
-                         image_files: list[str], alto_files: list[str]) -> str:
+                         issue_number: str, num_pages: int) -> str:
     """
     Create METS/MODS XML for newspaper issues
     """
 
     issue_date_formatted = datetime.strptime(issue_date, "%Y-%m-%d").strftime("%d. %B %Y")
-    url = f"https://digital.ladenburg.world/data/{url_base[7:][:-5]}/{url_base}/{url_base}"
+    url = f"https://digital.ladenburg.world/data/{url_base[7:][:-5]}/{url_base}"
 
     nsmap = {
         None: "http://www.loc.gov/METS/",
@@ -98,26 +97,37 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
 
     # Images FileGrp
     fileGrp_images = etree.SubElement(fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="DEFAULT")
-    for i, image in enumerate(image_files, 1):
+    for i in range(num_pages):
         file_elem = etree.SubElement(fileGrp_images, "{http://www.loc.gov/METS/}file",
-                                   ID=f"FILE_{i:04d}_DEFAULT",
+                                   ID=f"FILE_{i + 1:04d}_DEFAULT",
                                    MIMETYPE="image/jpeg")
         flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat",
                                 attrib={
                                     "LOCTYPE": "URL",
-                                    "{http://www.w3.org/1999/xlink}href": f"{url}-{i:03d}.jpg"
+                                    "{http://www.w3.org/1999/xlink}href": f"{url}/{url_base}-{i:03d}.jpg"
                                 })
 
     # ALTO FileGrp
     fileGrp_alto = etree.SubElement(fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="FULLTEXT")
-    for i, alto in enumerate(alto_files, 1):
+    for i in range(num_pages):
         file_elem = etree.SubElement(fileGrp_alto, "{http://www.loc.gov/METS/}file",
-                                   ID=f"FILE_{i:04d}_FULLTEXT",
+                                   ID=f"FILE_{i + 1:04d}_FULLTEXT",
                                    MIMETYPE="text/xml")
         flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat",
                                 attrib={
                                     "LOCTYPE": "URL",
-                                    "{http://www.w3.org/1999/xlink}href": f"{url}-{i:03d}.xml"
+                                    "{http://www.w3.org/1999/xlink}href": f"{url}/{url_base}-{i:03d}.xml"
+                                })
+
+    fileGrp_images = etree.SubElement(fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="THUMBS")
+    for i in range(num_pages):
+        file_elem = etree.SubElement(fileGrp_images, "{http://www.loc.gov/METS/}file",
+                                   ID=f"FILE_{i + 1:04d}_THUMBS",
+                                   MIMETYPE="image/jpeg")
+        flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat",
+                                attrib={
+                                    "LOCTYPE": "URL",
+                                    "{http://www.w3.org/1999/xlink}href": f"{url}/thumbs/{url_base}-{i:03d}.jpg"
                                 })
 
     # Add logical structMap
@@ -128,7 +138,7 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
                          "LOCTYPE": "URL",
                          "{http://www.w3.org/1999/xlink}href": "http://digital.ladenburg.world/fixme"
                     })
-    div_year = etree.SubElement(div_newspaper, "{http://www.loc.gov/METS/}div", ID="log_002", TYPE="year", LABEL="Jahrgang Fixme", ORDERLABEL=issue_date[:4])
+    div_year = etree.SubElement(div_newspaper, "{http://www.loc.gov/METS/}div", ID="log_002", TYPE="year", LABEL=f"Jahrgang {issue_date[:4]}", ORDERLABEL=issue_date[:4])
     etree.SubElement(div_year, "{http://www.loc.gov/METS/}mptr",
                      attrib={
                          "LOCTYPE": "URL",
@@ -145,7 +155,7 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
          div_page = etree.SubElement(div_sequence, "{http://www.loc.gov/METS/}div", ID=f"PHYS_{i:04d}", ORDER=f"{i}", TYPE="page")
          etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_DEFAULT")
          etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_FULLTEXT")
-
+         etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_THUMBS")
 
     structLink = etree.SubElement(mets, "{http://www.loc.gov/METS/}structLink")
     for i in range(1, num_pages + 1):
@@ -159,10 +169,6 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
     # return etree.tostring(mets, pretty_print=True, encoding='unicode')
 
 
-# Example usage
-images = [f"images/page_{i:04d}.jpg" for i in range(1, 4)]
-altos = [f"alto/page_{i:04d}.xml" for i in range(1, 4)]
-
 mets = create_newspaper_mets(
     issue_date="1869-01-30",
     publisher="Stadtarchiv Ladenburg",
@@ -172,9 +178,7 @@ mets = create_newspaper_mets(
     urn="urn:nbn:de:bsz:ldb1-z18780101-3",
     zdb_id="1392918-X",
     zdb_original="1392918-5",
-    num_pages=4,
-    image_files=images,
-    alto_files=altos
+    num_pages=4
 )
 
 xml = etree.tostring(mets, pretty_print=True, encoding='unicode')
