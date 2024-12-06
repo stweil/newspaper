@@ -69,7 +69,7 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
     rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
     etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = "Stadt Ladenburg"
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = "http://Fixme"
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = "http://digital.ladenburg.world/fixme"
     etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = "https://creativecommons.org/publicdomain/mark/1.0/"
 
     """
@@ -110,13 +110,13 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     etree.SubElement(div_newspaper, "{http://www.loc.gov/METS/}mptr",
                      attrib={
                          "LOCTYPE": "URL",
-                         "{http://www.w3.org/1999/xlink}href": "http://Fixme"
+                         "{http://www.w3.org/1999/xlink}href": "http://digital.ladenburg.world/fixme"
                     })
     div_year = etree.SubElement(div_newspaper, "{http://www.loc.gov/METS/}div", ID="log_002", TYPE="year", LABEL="Jahrgang Fixme", ORDERLABEL="Fixme")
     etree.SubElement(div_year, "{http://www.loc.gov/METS/}mptr",
                      attrib={
                          "LOCTYPE": "URL",
-                         "{http://www.w3.org/1999/xlink}href": "http://Fixme"
+                         "{http://www.w3.org/1999/xlink}href": "http://digital.ladenburg.world/fixme"
                     })
     div_month = etree.SubElement(div_year, "{http://www.loc.gov/METS/}div", ID="log_003", TYPE="month", ORDERLABEL="Fixme")
     div_day = etree.SubElement(div_month, "{http://www.loc.gov/METS/}div", ID="log_004", TYPE="day", ORDERLABEL="Fixme")
