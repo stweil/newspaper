@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 from lxml import etree
 
 def create_newspaper_anchor_mets(title: str, publisher: str, identifier: str,
@@ -64,7 +66,7 @@ def create_newspaper_anchor_mets(title: str, publisher: str, identifier: str,
     
     # Required empty structMap
     structMap = etree.SubElement(mets, "structMap", TYPE="LOGICAL")
-    div_newspaper = etree.SubElement(structMap, "div", TYPE="NEWSPAPER")
+    div_newspaper = etree.SubElement(structMap, "div", TYPE="newspaper")
     
     return etree.tostring(mets, pretty_print=True, encoding='unicode')
 
