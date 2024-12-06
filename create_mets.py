@@ -11,7 +11,8 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     nsmap = {
         None: "http://www.loc.gov/METS/",
         "mods": "http://www.loc.gov/mods/v3",
-        "xlink": "http://www.w3.org/1999/xlink"
+        "xlink": "http://www.w3.org/1999/xlink",
+        "dv": "http://dfg-viewer.de/"
     }
 
     # Root element
@@ -62,6 +63,20 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
     record_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}recordInfo")
     etree.SubElement(record_info, "{http://www.loc.gov/mods/v3}recordIdentifier", source="gbv").text = "749501820"
 
+    amd_sec = etree.SubElement(mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01")
+    rights_md = etree.SubElement(amd_sec, "{http://www.loc.gov/METS/}rightsMD", ID="rights_01")
+    md_wrap = etree.SubElement(rights_md, "{http://www.loc.gov/METS/}mdWrap", MDTYPE="OTHER", OTHERMDTYPE="DVRIGHTS")
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
+    rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
+    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = "Stadt Ladenburg"
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = "http://Fixme"
+    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = "https://creativecommons.org/publicdomain/mark/1.0/"
+
+    """
+                        <dv:aggregator>SLUB Dresden</dv:aggregator>
+                        <dv:aggregatorLogo>http://digital.slub-dresden.de/logo.gif</dv:aggregatorLogo>
+    """
+
     # File Section
     fileSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}fileSec")
 
@@ -88,27 +103,6 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
                                     "LOCTYPE": "URL",
                                     "{http://www.w3.org/1999/xlink}href": alto
                                 })
-
-    """
-            <mets:mptr LOCTYPE="URL" xlink:href="http://LinkZumMETSdatensatz.de/GA" />
-            <mets:div ID="log_002" TYPE="year" LABEL="Jahrgang 1879" ORDERLABEL="1879">
-                <mets:mptr LOCTYPE="URL" xlink:href="http://LinkZumMETSdatensatz.de/Jahrgang" />
-                <mets:div ID="log_003" TYPE="month" ORDERLABEL="1879-02">
-                    <mets:div ID="log_004" TYPE="day" ORDERLABEL="1879-02-17">
-                        <mets:div ID="log_005" ADMID="amd_01" DMDID="dmd_0001" TYPE="issue" ORDERLABEL="1879-02-17" LABEL="17. Februar 1879, Mittagsausgabe">
-                            <mets:div ID="log_025" TYPE="section" LABEL="Aus der Region" />
-                            <mets:div ID="log_026" TYPE="section" LABEL="Unser Kummerkasten" />
-                            <mets:div ID="log_027" TYPE="section" LABEL="Vermischte Nachrichten">
-                                <mets:div ID="log_030" DMDID="dmd_0002" TYPE="article" LABEL="Sieben auf einen Streich" />
-                                <mets:div ID="log_031" DMDID="dmd_0003" TYPE="article" LABEL="Der Bürgermeister wacht" />
-                                <mets:div ID="log_032" DMDID="dmd_0004" TYPE="article" LABEL="Kein Haus - kein Herd" />
-                            </mets:div>
-                            <mets:div ID="log_028" TYPE="section" LABEL="Anzeigen" />
-                        </mets:div>
-                    </mets:div>
-                </mets:div>
-            </mets:div>
-    """
 
     # Add logical structMap
     structMap = etree.SubElement(mets, "{http://www.loc.gov/METS/}structMap", TYPE="LOGICAL")
