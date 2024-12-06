@@ -130,6 +130,15 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str, identifie
          etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_DEFAULT")
          etree.SubElement(div_page, "{http://www.loc.gov/METS/}fptr", FILEID=f"FILE_{i:04d}_FULLTEXT")
 
+
+    structLink = etree.SubElement(mets, "{http://www.loc.gov/METS/}structLink")
+    for i in range(1, num_pages + 1):
+        etree.SubElement(structLink, "{http://www.loc.gov/METS/}smLink",
+                         attrib={
+                             "{http://www.w3.org/1999/xlink}to": f"PHYS_{i:04d}",
+                             "{http://www.w3.org/1999/xlink}from": "log_005"
+                        })
+
     return mets
     # return etree.tostring(mets, pretty_print=True, encoding='unicode')
 
