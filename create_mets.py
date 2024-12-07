@@ -91,6 +91,8 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
     etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = "Stadt Ladenburg"
     etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = "https://www.ladenburg.de/assets/Themes/website/images/logo.svg"
     etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = "https://creativecommons.org/publicdomain/mark/1.0/"
+    dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = "https://digital.ladenburg.world/sru"
 
     # File Section
     fileSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}fileSec")
