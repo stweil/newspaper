@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 
+import sys
+import yaml
 from lxml import etree
 
-def create_newspaper_anchor_mets(title: str, publisher: str, identifier: str, zdb_id: str,
-                               url_base: str,
-                               start_date: str, end_date: str = None) -> str:
+def create_newspaper_anchor_mets(config) -> str:
     """
     Create anchor METS/MODS XML for newspaper titles
 
@@ -21,6 +21,15 @@ def create_newspaper_anchor_mets(title: str, publisher: str, identifier: str, zd
         "xlink": "http://www.w3.org/1999/xlink",
         "dv": "http://dfg-viewer.de/"
     }
+
+    title = config['title']
+    publisher = config['publisher']
+    identifier = config['identifier']
+    zdb_id = config['zdb_id']
+    url_base = config['url_base']
+    start_date = config['start_date']
+    end_date = config['end_date']
+    years = config['years']
 
     mets = etree.Element("mets", nsmap=nsmap)
 
@@ -92,28 +101,39 @@ def create_newspaper_anchor_mets(title: str, publisher: str, identifier: str, zd
     structMap = etree.SubElement(mets, "structMap", TYPE="LOGICAL")
     id = 1
     div_newspaper = etree.SubElement(structMap, "{http://www.loc.gov/METS/}div", ID=f"log_{id:03d}", ADMID="amd_001", DMDID="dmd_01", TYPE="newspaper", LABEL=title)
-    for year in range(int(start_date[:4]), int(end_date[:4]) + 1):
+    for year in years:
         id = id + 1
         div_year = etree.SubElement(div_newspaper, "{http://www.loc.gov/METS/}div", ID=f"log_{id:03d}", TYPE="year", LABEL=f"{year}", ORDERLABEL=f"{year}")
         etree.SubElement(div_year, "{http://www.loc.gov/METS/}mptr",
                      attrib={
                          "LOCTYPE": "URL",
-                         "{http://www.w3.org/1999/xlink}href": f"http://digital.ladenburg.world/{url_base}/{year}.mets"
+                         "{http://www.w3.org/1999/xlink}href": f"http://digital.ladenburg.world/{url_base}/mets_{year}.xml"
                     })
 
     return etree.tostring(mets, pretty_print=True, encoding='unicode')
 
-# Example usage:
-anchor_xml = create_newspaper_anchor_mets(
-    title="Ladenburger Wochenblatt",
-    publisher="Example Publisher",
-    identifier="NEWS_ANCHOR",
-    zdb_id="1392918-X",
-    url_base="data/Ladenburger_Wochenblatt",
-    start_date="1869-01",
-    end_date="1907-09-27"
-)
 
-# Save to file
-with open('anchor.xml', 'w', encoding='utf-8') as f:
-    f.write(anchor_xml)
+def load_yaml_config(yaml_path):
+    """Load YAML configuration file."""
+    with open(yaml_path, 'r', encoding='utf-8') as f:
+        return yaml.safe_load(f)
+
+
+# Example usage:
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: python script.py config.yaml")
+        sys.exit(1)
+
+    # Load config
+    config = load_yaml_config(sys.argv[1])
+
+    anchor_xml = create_newspaper_anchor_mets(config)
+
+    # Save to file
+    with open('anchor.xml', 'w', encoding='utf-8') as f:
+        f.write(anchor_xml)
+
+
+if __name__ == '__main__':
+    main()
