@@ -2,11 +2,12 @@
 
 from lxml import etree
 
-def create_newspaper_anchor_mets(title: str, publisher: str, identifier: str,
+def create_newspaper_anchor_mets(title: str, publisher: str, identifier: str, zdb_id: str,
+                               url_base: str,
                                start_date: str, end_date: str = None) -> str:
     """
     Create anchor METS/MODS XML for newspaper titles
-    
+
     Args:
         title: Newspaper title
         publisher: Publisher name
@@ -17,66 +18,100 @@ def create_newspaper_anchor_mets(title: str, publisher: str, identifier: str,
     nsmap = {
         None: "http://www.loc.gov/METS/",
         "mods": "http://www.loc.gov/mods/v3",
-        "xlink": "http://www.w3.org/1999/xlink"
+        "xlink": "http://www.w3.org/1999/xlink",
+        "dv": "http://dfg-viewer.de/"
     }
-    
+
     mets = etree.Element("mets", nsmap=nsmap)
-    
+
     # Add MODS section
-    dmdSec = etree.SubElement(mets, "dmdSec", ID="DMD1")
+    dmdSec = etree.SubElement(mets, "dmdSec", ID="dmd_01")
     mdWrap = etree.SubElement(dmdSec, "mdWrap", MDTYPE="MODS")
     xmlData = etree.SubElement(mdWrap, "xmlData")
     mods = etree.SubElement(xmlData, "{http://www.loc.gov/mods/v3}mods")
-    
+
+    amd_sec = etree.SubElement(mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01")
+    rights_md = etree.SubElement(amd_sec, "{http://www.loc.gov/METS/}rightsMD", ID="rights_01")
+    md_wrap = etree.SubElement(rights_md, "{http://www.loc.gov/METS/}mdWrap", MDTYPE="OTHER", OTHERMDTYPE="DVRIGHTS")
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
+    rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
+    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = "Stadt Ladenburg"
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = "https://digital.ladenburg.world/logo.svg"
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = "https://www.ladenburg.de/"
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = "digital@ladenburg.world"
+    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = "https://creativecommons.org/publicdomain/mark/1.0/"
+    dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = "https://digital.ladenburg.world/sru"
+
     # Resource type
     type_of_resource = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}typeOfResource")
     type_of_resource.text = "text"
-    
+
     # Genre
     genre = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}genre")
     genre.text = "newspaper"
-    
+
     # Title info
     title_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}titleInfo")
     etree.SubElement(title_info, "{http://www.loc.gov/mods/v3}title").text = title
-    
+
     # Origin info
-    origin_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}originInfo")
+    origin_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}originInfo", eventType="publication")
+    place = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}place")
+    etree.SubElement(place, "{http://www.loc.gov/mods/v3}placeTerm").text = "Ladenburg"
     etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}publisher").text = publisher
-    
+    etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}displayDate").text = "von-bis"
+
     # Date range
-    date_issued_start = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}dateIssued", 
+    date_issued_start = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}dateIssued",
                                        encoding="iso8601", point="start")
     date_issued_start.text = start_date
-    
+
     if end_date:
-        date_issued_end = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}dateIssued", 
+        date_issued_end = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}dateIssued",
                                          encoding="iso8601", point="end")
         date_issued_end.text = end_date
-    
+    """
+    """
+
+    # Language
+    language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
+    etree.SubElement(language, "{http://www.loc.gov/mods/v3}languageTerm", authority="iso639-2b", type="code").text = "ger"
+    etree.SubElement(language, "{http://www.loc.gov/mods/v3}scriptTerm", authority="iso15924", type="code").text = "Latn"
+
     # Identifier
     id_element = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}identifier", type="local")
     id_element.text = identifier
-    
-    # Language
-    language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
-    language_term = etree.SubElement(language, "{http://www.loc.gov/mods/v3}languageTerm",
-                                   type="code", authority="iso639-2b")
-    language_term.text = "ger"  # Assuming German, adjust as needed
-    
+
+    related_item = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}relatedItem", type="host")
+    # record_info = etree.SubElement(related_item, "{http://www.loc.gov/mods/v3}recordInfo")
+    # etree.SubElement(record_info, "{http://www.loc.gov/mods/v3}recordIdentifier", source="fixme").text = "749501820"
+    etree.SubElement(related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb").text = zdb_id
+
     # Required empty structMap
     structMap = etree.SubElement(mets, "structMap", TYPE="LOGICAL")
-    div_newspaper = etree.SubElement(structMap, "div", TYPE="newspaper")
-    
+    id = 1
+    div_newspaper = etree.SubElement(structMap, "{http://www.loc.gov/METS/}div", ID=f"log_{id:03d}", ADMID="amd_001", DMDID="dmd_01", TYPE="newspaper", LABEL=title)
+    for year in range(int(start_date[:4]), int(end_date[:4]) + 1):
+        id = id + 1
+        div_year = etree.SubElement(div_newspaper, "{http://www.loc.gov/METS/}div", ID=f"log_{id:03d}", TYPE="year", LABEL=f"{year}", ORDERLABEL=f"{year}")
+        etree.SubElement(div_year, "{http://www.loc.gov/METS/}mptr",
+                     attrib={
+                         "LOCTYPE": "URL",
+                         "{http://www.w3.org/1999/xlink}href": f"http://digital.ladenburg.world/{url_base}/{year}.mets"
+                    })
+
     return etree.tostring(mets, pretty_print=True, encoding='unicode')
 
 # Example usage:
 anchor_xml = create_newspaper_anchor_mets(
-    title="Example Newspaper",
+    title="Ladenburger Wochenblatt",
     publisher="Example Publisher",
     identifier="NEWS_ANCHOR",
-    start_date="1900-01-01",
-    end_date="1950-12-31"
+    zdb_id="1392918-X",
+    url_base="data/Ladenburger_Wochenblatt",
+    start_date="1869-01",
+    end_date="1907-09-27"
 )
 
 # Save to file
