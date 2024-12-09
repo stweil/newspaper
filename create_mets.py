@@ -2,8 +2,10 @@
 
 import datetime
 import sys
+
 import yaml
 from lxml import etree
+
 
 def create_issue_mets(config: str, page: str, num_pages: int) -> str:
     """

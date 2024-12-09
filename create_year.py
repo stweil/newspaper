@@ -2,8 +2,10 @@
 
 import datetime
 import sys
+
 import yaml
 from lxml import etree
+
 
 def create_newspaper_year_mets(config, year) -> str:
     """

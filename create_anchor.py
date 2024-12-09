@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 
 import sys
+
 import yaml
 from lxml import etree
+
 
 def create_newspaper_anchor_mets(config) -> str:
     """
