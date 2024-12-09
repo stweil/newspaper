@@ -139,21 +139,24 @@ def create_newspaper_year_mets(config, year) -> str:
         for day in days:
             # print(f"{year}-{month:02d}-{day:02d}")
             id = id + 1
+            issue_label = f"{day:02d}.{month:02d}.{year}"
             label = f"{day:02d}.{month:02d}.{year}"
+            name = f"{year}{month:02d}{day:02d}"
             order = 1
             for page in pages_month:
                 date = datetime.datetime.strptime(page['date'], '%Y-%m-%d')
                 if date.day == day:
                     if 'label' in page:
-                        label = f"{label} {page['label']}"
+                        issue_label = page['label']
                         order = order + 1
+                        name = f"{name}-{order}"
                         print(f'{label=}')
                     div_day = etree.SubElement(div_month, "{http://www.loc.gov/METS/}div", ID=f"log_{id:03d}", TYPE="day", LABEL=label, ORDERLABEL=f"{year}-{month:02d}-{day:02d}")
-                    div_issue = etree.SubElement(div_day, "{http://www.loc.gov/METS/}div", TYPE="issue", ORDER=f"{order}")
+                    div_issue = etree.SubElement(div_day, "{http://www.loc.gov/METS/}div", TYPE="issue", LABEL=issue_label, ORDER=f"{order}")
                     etree.SubElement(div_issue, "{http://www.loc.gov/METS/}mptr",
                          attrib={
                              "LOCTYPE": "URL",
-                             "{http://www.w3.org/1999/xlink}href": f"http://digital.ladenburg.world/{url_base}/mets_{year}.xml"
+                             "{http://www.w3.org/1999/xlink}href": f"http://digital.ladenburg.world/{url_base}/mets_{name}.xml"
                         })
 
     xml = etree.tostring(mets, pretty_print=True, encoding='unicode')
