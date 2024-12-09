@@ -1,17 +1,32 @@
 #!/usr/bin/env python3
 
-from datetime import datetime
+import datetime
+import sys
+import yaml
 from lxml import etree
 
-def create_newspaper_mets(issue_date: str, publisher: str, title: str,
-                         url_base: str, urn: str, zdb_id: str, zdb_original: str,
-                         issue_number: str, num_pages: int) -> str:
+def create_issue_mets(config: str, page: str, num_pages: int) -> str:
     """
     Create METS/MODS XML for newspaper issues
+issue_date: str, publisher: str, title: str,
+                      url_base: str, urn: str, zdb_id: str, zdb_original: str,
+                      issue_number: str, num_pages: int) -> str:
     """
 
-    issue_date_formatted = datetime.strptime(issue_date, "%Y-%m-%d").strftime("%d. %B %Y")
-    url = f"https://digital.ladenburg.world/data/{url_base[7:][:-5]}/{url_base}"
+    # print(f'{config=}')
+    # print(f'{page=}')
+    publisher = config['publisher_digital']
+    title = config['title']
+    url_base = config['url_base']
+    urn = config['urn']
+    zdb_id = config['zdb_id']
+    zdb_original = config['zdb_original']
+    issue_date = page['date']
+    index = page['index']
+    year = issue_date[:4]
+    dir = page['dir']
+    issue_date_formatted = datetime.datetime.strptime(issue_date, "%Y-%m-%d").strftime("%d. %B %Y")
+    url = f"https://digital.ladenburg.world/{url_base}"
 
     nsmap = {
         None: "http://www.loc.gov/METS/",
@@ -109,7 +124,7 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
         flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat",
                                 attrib={
                                     "LOCTYPE": "URL",
-                                    "{http://www.w3.org/1999/xlink}href": f"{url}/{url_base}-{i:03d}.jpg"
+                                    "{http://www.w3.org/1999/xlink}href": f"{url}/{dir}/default/{dir}-{i + index - 1:03d}.jpg"
                                 })
 
     # ALTO FileGrp
@@ -121,7 +136,7 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
         flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat",
                                 attrib={
                                     "LOCTYPE": "URL",
-                                    "{http://www.w3.org/1999/xlink}href": f"{url}/{url_base}-{i:03d}.xml"
+                                    "{http://www.w3.org/1999/xlink}href": f"{url}/{dir}/alto/{dir}-{i + index - 1:03d}.xml"
                                 })
 
     fileGrp_images = etree.SubElement(fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="THUMBS")
@@ -132,7 +147,7 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
         flocat = etree.SubElement(file_elem, "{http://www.loc.gov/METS/}FLocat",
                                 attrib={
                                     "LOCTYPE": "URL",
-                                    "{http://www.w3.org/1999/xlink}href": f"{url}/thumbs/{url_base}-{i:03d}.jpg"
+                                    "{http://www.w3.org/1999/xlink}href": f"{url}/{dir}/thumbs/{dir}-{i + index - 1:03d}.jpg"
                                 })
 
     # Add logical structMap
@@ -141,13 +156,13 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
     etree.SubElement(div_newspaper, "{http://www.loc.gov/METS/}mptr",
                      attrib={
                          "LOCTYPE": "URL",
-                         "{http://www.w3.org/1999/xlink}href": "http://digital.ladenburg.world/fixme"
+                         "{http://www.w3.org/1999/xlink}href": f"{url}/mets.xml"
                     })
     div_year = etree.SubElement(div_newspaper, "{http://www.loc.gov/METS/}div", ID="log_002", TYPE="year", LABEL=f"Jahrgang {issue_date[:4]}", ORDERLABEL=issue_date[:4])
     etree.SubElement(div_year, "{http://www.loc.gov/METS/}mptr",
                      attrib={
                          "LOCTYPE": "URL",
-                         "{http://www.w3.org/1999/xlink}href": "http://digital.ladenburg.world/fixme"
+                         "{http://www.w3.org/1999/xlink}href": f"{url}/mets_{year}.xml"
                     })
     div_month = etree.SubElement(div_year, "{http://www.loc.gov/METS/}div", ID="log_003", TYPE="month", ORDERLABEL=issue_date[:7])
     div_day = etree.SubElement(div_month, "{http://www.loc.gov/METS/}div", ID="log_004", TYPE="day", ORDERLABEL=issue_date)
@@ -170,11 +185,21 @@ def create_newspaper_mets(issue_date: str, publisher: str, title: str,
                              "{http://www.w3.org/1999/xlink}from": "log_005"
                         })
 
-    return mets
-    # return etree.tostring(mets, pretty_print=True, encoding='unicode')
+    xml = etree.tostring(mets, pretty_print=True, encoding='unicode')
 
+    #with open(f'{url_base}/mets_{year}.xml', 'w', encoding='utf-8') as f:
+    #    f.write(xml)
 
-mets = create_newspaper_mets(
+    tree = etree.ElementTree(mets)
+
+    # Write the tree to a file, specifying the encoding and declaring XML version.
+    date_short = issue_date.replace('-', '')
+    tree.write(f'{url_base}/mets_{date_short}.xml', pretty_print=True, encoding='UTF-8', xml_declaration=True)
+
+    return xml
+
+"""
+mets = create_issue_mets(
     issue_date="1869-01-30",
     publisher="Stadtarchiv Ladenburg",
     title="Ladenburger Wochenblatt",
@@ -186,16 +211,32 @@ mets = create_newspaper_mets(
     num_pages=4
 )
 
-xml = etree.tostring(mets, pretty_print=True, encoding='unicode')
-print("<?xml version='1.0' encoding='UTF-8'?>")
-print(xml.strip())
-
-tree = etree.ElementTree(mets)
-
-# Write the tree to a file, specifying the encoding and declaring XML version.
-tree.write('output.xml', pretty_print=True, encoding='UTF-8', xml_declaration=True)
-
 """
-with open('output2.xml', 'w', encoding='utf-8') as f:
-    f.write(xml)
-"""
+
+
+def load_yaml_config(yaml_path):
+    """Load YAML configuration file."""
+    with open(yaml_path, 'r', encoding='utf-8') as f:
+        return yaml.safe_load(f)
+
+
+def create_newspaper_mets(config):
+    pages = config['pages']
+    for page in pages:
+        # print(f'{year=}')
+        create_issue_mets(config, page, 4)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print("Usage: python script.py config.yaml")
+        sys.exit(1)
+
+    # Load config
+    config = load_yaml_config(sys.argv[1])
+
+    create_newspaper_mets(config)
+
+
+if __name__ == '__main__':
+    main()
