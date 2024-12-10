@@ -1,0 +1,7 @@
+AddOutputFilterByType SUBSTITUTE text/html
+Substitute "s/ align=\"right\"//"
+Substitute "s/ valign=\"top\"//"
+Header set Access-Control-Allow-Origin '*'
+Options Indexes FollowSymLinks
+IndexIgnore HEADER.html README.html old
+IndexOptions +FancyIndexing +FoldersFirst +SuppressHTMLPreamble
