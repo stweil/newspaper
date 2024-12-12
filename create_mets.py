@@ -2,6 +2,7 @@
 
 import datetime
 import os
+import re
 import sys
 
 import yaml
@@ -105,9 +106,11 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}publisher"
     ).text = publisher
+    """
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}displayDate"
     ).text = "von-bis"
+    """
 
     # Date range
     date_issued_start = etree.SubElement(
@@ -126,8 +129,6 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
             point="end",
         )
         date_issued_end.text = end_date
-    """
-    """
 
     # Language
     language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
@@ -145,27 +146,26 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     ).text = "Latn"
 
     # Identifier
+    """
     id_element = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="local"
     )
     id_element.text = identifier
-
-    related_item = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}relatedItem", type="host"
-    )
     """
+
     record_info = etree.SubElement(
-        related_item, "{http://www.loc.gov/mods/v3}recordInfo"
+        mods, "{http://www.loc.gov/mods/v3}recordInfo"
     )
     etree.SubElement(
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
-        source="fixme",
-    ).text = "749501820"
+        source="zdb",
+    ).text = zdb_id
     """
     etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
     ).text = zdb_id
+    """
 
     # Required empty structMap
     structMap = etree.SubElement(mets, "structMap", TYPE="LOGICAL")
@@ -194,14 +194,15 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
             "{http://www.loc.gov/METS/}mptr",
             attrib={
                 "LOCTYPE": "URL",
-                "{http://www.w3.org/1999/xlink}href": f"https://digital.ladenburg.world/{url_base}/mets_{year}.xml",
+                "{http://www.w3.org/1999/xlink}href": f"{url_base}/mets{year}.xml",
             },
         )
 
     xml = etree.tostring(mets, pretty_print=True, encoding="unicode")
 
     # Save to file
-    with open(f"{url_base}/mets.xml", "w", encoding="utf-8") as f:
+    dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
+    with open(f"{dir_base}/mets.xml", "w", encoding="utf-8") as f:
         f.write(xml)
 
 
@@ -253,8 +254,8 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     etree.SubElement(
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
-        source="fixme",
-    ).text = "749501820"
+        source="zdb",
+    ).text = zdb_id
     etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
     ).text = zdb_id
@@ -337,9 +338,11 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}publisher"
     ).text = publisher
+    """
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}displayDate"
     ).text = "von-bis"
+    """
 
     # Date range
     date_issued_start = etree.SubElement(
@@ -374,10 +377,12 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     ).text = "Latn"
 
     # Identifier
+    """
     id_element = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="local"
     )
     id_element.text = identifier
+    """
 
     related_item = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}relatedItem", type="host"
@@ -401,7 +406,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         "{http://www.loc.gov/METS/}mptr",
         attrib={
             "LOCTYPE": "URL",
-            "{http://www.w3.org/1999/xlink}href": f"https://digital.ladenburg.world/{url_base}/mets.xml",
+            "{http://www.w3.org/1999/xlink}href": f"{url_base}/mets.xml",
         },
     )
     id = id + 1
@@ -455,7 +460,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
                         issue_label = page["label"]
                         order = order + 1
                         name = f"{name}-{order}"
-                        #~ print(f"{label=}")
+                        # print(f"{label=}")
                     div_day = etree.SubElement(
                         div_month,
                         "{http://www.loc.gov/METS/}div",
@@ -476,14 +481,15 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
                         "{http://www.loc.gov/METS/}mptr",
                         attrib={
                             "LOCTYPE": "URL",
-                            "{http://www.w3.org/1999/xlink}href": f"https://digital.ladenburg.world/{url_base}/mets_{name}.xml",
+                            "{http://www.w3.org/1999/xlink}href": f"{url_base}/mets{name}.xml",
                         },
                     )
 
     xml = etree.tostring(mets, pretty_print=True, encoding="unicode")
 
     # Save to file
-    with open(f"{url_base}/mets_{year}.xml", "w", encoding="utf-8") as f:
+    dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
+    with open(f"{dir_base}/mets{year}.xml", "w", encoding="utf-8") as f:
         f.write(xml)
 
 
@@ -509,7 +515,6 @@ def create_newspaper_issue_mets(
     issue_date_formatted = datetime.datetime.strptime(
         issue_date, "%Y-%m-%d"
     ).strftime("%d. %B %Y")
-    url = f"https://digital.ladenburg.world/{url_base}"
 
     nsmap = {
         None: "http://www.loc.gov/METS/",
@@ -590,8 +595,8 @@ def create_newspaper_issue_mets(
     etree.SubElement(
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
-        source="fixme",
-    ).text = "749501820"
+        source="zdb",
+    ).text = zdb_id
     etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
     ).text = zdb_id
@@ -662,8 +667,8 @@ def create_newspaper_issue_mets(
     etree.SubElement(
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
-        source="gbv",
-    ).text = "749501820"
+        source="zdb",
+    ).text = zdb_id
 
     amd_sec = etree.SubElement(
         mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01"
@@ -719,7 +724,7 @@ def create_newspaper_issue_mets(
             "{http://www.loc.gov/METS/}FLocat",
             attrib={
                 "LOCTYPE": "URL",
-                "{http://www.w3.org/1999/xlink}href": f"{url}/{dir}/default/{dir}-{i + index - 1:03d}.jpg",
+                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/default/{dir}-{i + index - 1:03d}.jpg",
             },
         )
 
@@ -739,7 +744,7 @@ def create_newspaper_issue_mets(
             "{http://www.loc.gov/METS/}FLocat",
             attrib={
                 "LOCTYPE": "URL",
-                "{http://www.w3.org/1999/xlink}href": f"{url}/{dir}/alto/{dir}-{i + index - 1:03d}.xml",
+                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/alto/{dir}-{i + index - 1:03d}.xml",
             },
         )
 
@@ -758,7 +763,7 @@ def create_newspaper_issue_mets(
             "{http://www.loc.gov/METS/}FLocat",
             attrib={
                 "LOCTYPE": "URL",
-                "{http://www.w3.org/1999/xlink}href": f"{url}/{dir}/thumbs/{dir}-{i + index - 1:03d}.jpg",
+                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/thumbs/{dir}-{i + index - 1:03d}.jpg",
             },
         )
 
@@ -778,7 +783,7 @@ def create_newspaper_issue_mets(
         "{http://www.loc.gov/METS/}mptr",
         attrib={
             "LOCTYPE": "URL",
-            "{http://www.w3.org/1999/xlink}href": f"{url}/mets.xml",
+            "{http://www.w3.org/1999/xlink}href": f"{url_base}/mets.xml",
         },
     )
     div_year = etree.SubElement(
@@ -794,7 +799,7 @@ def create_newspaper_issue_mets(
         "{http://www.loc.gov/METS/}mptr",
         attrib={
             "LOCTYPE": "URL",
-            "{http://www.w3.org/1999/xlink}href": f"{url}/mets_{year}.xml",
+            "{http://www.w3.org/1999/xlink}href": f"{url_base}/mets{year}.xml",
         },
     )
     div_month = etree.SubElement(
@@ -869,7 +874,7 @@ def create_newspaper_issue_mets(
 
     xml = etree.tostring(mets, pretty_print=True, encoding="unicode")
 
-    # with open(f'{url_base}/mets_{year}.xml', 'w', encoding='utf-8') as f:
+    # with open(f'{dir_base}/mets{year}.xml', 'w', encoding='utf-8') as f:
     #    f.write(xml)
 
     tree = etree.ElementTree(mets)
@@ -877,8 +882,9 @@ def create_newspaper_issue_mets(
     # Write the tree to a file,
     # specifying the encoding and declaring XML version.
     date_short = issue_date.replace("-", "")
+    dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
     tree.write(
-        f"{url_base}/mets_{date_short}.xml",
+        f"{dir_base}/mets{date_short}.xml",
         pretty_print=True,
         encoding="UTF-8",
         xml_declaration=True,
@@ -896,6 +902,7 @@ def load_yaml_config(yaml_path):
 def create_mets(config: dict) -> None:
     pages = config["pages"]
     url_base = config["url_base"]
+    dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
 
     years = []
     last_year = 0
@@ -912,22 +919,22 @@ def create_mets(config: dict) -> None:
             num_pages = 0
             for next_index in range(index, 99999):
                 filename = (
-                    f"{url_base}/{dir}/default/{dir}-{next_index:03d}.jpg"
+                    f"{dir_base}/{dir}/default/{dir}-{next_index:03d}.jpg"
                 )
                 # ~ print(filename)
                 num_pages = num_pages + 1
                 if not os.path.exists(filename):
                     break
         date = page["date"]
-        #~ print(f"create_newspaper_mets {date} {num_pages}")
+        # print(f"create_newspaper_mets {date} {num_pages}")
         create_newspaper_issue_mets(config, page, num_pages)
         year = int(page["date"][:4])
         if year != last_year:
-            #~ print(f"create_newspaper_year_mets {year=}")
+            # print(f"create_newspaper_year_mets {year=}")
             create_newspaper_year_mets(config, year)
             years.append(year)
             last_year = year
-    #~ print("create_newspaper_mets")
+    # print("create_newspaper_mets")
     create_newspaper_mets(config, years)
 
 
