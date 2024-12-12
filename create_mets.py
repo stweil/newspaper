@@ -14,11 +14,8 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     Create anchor METS/MODS XML for newspaper titles
 
     Args:
-        title: Newspaper title
-        publisher: Publisher name
-        identifier: Identifier for the newspaper
-        start_date: Start date of publication (YYYY-MM-DD)
-        end_date: End date of publication (YYYY-MM-DD), if applicable
+        config: Configuration for the newspaper
+        years: List of years
     """
     nsmap = {
         None: "http://www.loc.gov/METS/",
@@ -27,13 +24,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
         "dv": "http://dfg-viewer.de/",
     }
 
-    title = config["title"]
-    publisher = config["publisher"]
-    identifier = config["identifier"]
-    zdb_id = config["zdb_id"]
     url_base = config["url_base"]
-    start_date = config["start_date"]
-    end_date = config["end_date"]
 
     mets = etree.Element("mets", nsmap=nsmap)
 
@@ -57,25 +48,25 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     )
     xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
     rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
-    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = (
-        "Stadt Ladenburg"
-    )
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = (
-        "https://digital.ladenburg.world/logo.svg"
-    )
+    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config[
+        "owner"
+    ]
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[
+        "owner_logo"
+    ]
     etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = (
-        "https://www.ladenburg.de/"
+        config["owner_site_url"]
     )
     etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = (
-        "digital@ladenburg.world"
+        config["owner_contact"]
     )
-    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = (
-        "https://creativecommons.org/publicdomain/mark/1.0/"
-    )
+    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config[
+        "license"
+    ]
     dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = (
-        "https://digital.ladenburg.world/sru"
-    )
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[
+        "sru_url"
+    ]
 
     # Resource type
     type_of_resource = etree.SubElement(
@@ -92,7 +83,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
         mods, "{http://www.loc.gov/mods/v3}titleInfo"
     )
     etree.SubElement(title_info, "{http://www.loc.gov/mods/v3}title").text = (
-        title
+        config["title"]
     )
 
     # Origin info
@@ -101,11 +92,11 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     )
     place = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}place")
     etree.SubElement(place, "{http://www.loc.gov/mods/v3}placeTerm").text = (
-        "Ladenburg"
+        config["place"]
     )
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}publisher"
-    ).text = publisher
+    ).text = config["publisher"]
     """
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}displayDate"
@@ -119,16 +110,16 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
         encoding="iso8601",
         point="start",
     )
-    date_issued_start.text = start_date
+    date_issued_start.text = config["start_date"]
 
-    if end_date:
+    if "end_date" in config:
         date_issued_end = etree.SubElement(
             origin_info,
             "{http://www.loc.gov/mods/v3}dateIssued",
             encoding="iso8601",
             point="end",
         )
-        date_issued_end.text = end_date
+        date_issued_end.text = config["end_date"]
 
     # Language
     language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
@@ -150,7 +141,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     id_element = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="local"
     )
-    id_element.text = identifier
+    id_element.text = config["identifier"]
     """
 
     record_info = etree.SubElement(
@@ -160,11 +151,11 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
         source="zdb",
-    ).text = zdb_id
+    ).text = config["zdb_id"]
     """
     etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
-    ).text = zdb_id
+    ).text = config["zdb_id"]
     """
 
     # Required empty structMap
@@ -177,7 +168,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
         ADMID="amd_001",
         DMDID="dmd_01",
         TYPE="newspaper",
-        LABEL=title,
+        LABEL=config["title"],
     )
     for year in years:
         id = id + 1
@@ -222,14 +213,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         "dv": "http://dfg-viewer.de/",
     }
 
-    title = config["title"]
-    publisher = config["publisher"]
-    identifier = config["identifier"]
-    zdb_id = config["zdb_id"]
-    zdb_original = config["zdb_original"]
     url_base = config["url_base"]
-    urn = config["urn"]
-    pages = config["pages"]
 
     mets = etree.Element("mets", nsmap=nsmap)
 
@@ -246,7 +230,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         related_item, "{http://www.loc.gov/mods/v3}titleInfo"
     )
     etree.SubElement(title_info, "{http://www.loc.gov/mods/v3}title").text = (
-        title
+        config["title"]
     )
     record_info = etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}recordInfo"
@@ -255,10 +239,10 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
         source="zdb",
-    ).text = zdb_id
+    ).text = config["zdb_id"]
     etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
-    ).text = zdb_id
+    ).text = config["zdb_id"]
     related_item_original = etree.SubElement(
         related_item,
         "{http://www.loc.gov/mods/v3}relatedItem",
@@ -268,10 +252,10 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         related_item_original,
         "{http://www.loc.gov/mods/v3}identifier",
         type="zdb",
-    ).text = zdb_original
+    ).text = config["zdb_original"]
     etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="urn"
-    ).text = urn
+    ).text = config["urn"]
     etree.SubElement(mods, "{http://www.loc.gov/mods/v3}part", order=f"{year}")
 
     # Administrative Metadaten
@@ -289,25 +273,25 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     )
     xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
     rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
-    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = (
-        "Stadt Ladenburg"
-    )
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = (
-        "https://digital.ladenburg.world/logo.svg"
-    )
+    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config[
+        "owner"
+    ]
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[
+        "owner_logo"
+    ]
     etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = (
-        "https://www.ladenburg.de/"
+        config["owner_site_url"]
     )
     etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = (
-        "digital@ladenburg.world"
+        config["owner_contact"]
     )
-    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = (
-        "https://creativecommons.org/publicdomain/mark/1.0/"
-    )
+    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config[
+        "license"
+    ]
     dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = (
-        "https://digital.ladenburg.world/sru"
-    )
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[
+        "sru_url"
+    ]
 
     # Resource type
     type_of_resource = etree.SubElement(
@@ -324,7 +308,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         mods, "{http://www.loc.gov/mods/v3}titleInfo"
     )
     etree.SubElement(title_info, "{http://www.loc.gov/mods/v3}title").text = (
-        title
+        config["title"]
     )
 
     # Origin info
@@ -333,11 +317,11 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     )
     place = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}place")
     etree.SubElement(place, "{http://www.loc.gov/mods/v3}placeTerm").text = (
-        "Ladenburg"
+        config["place"]
     )
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}publisher"
-    ).text = publisher
+    ).text = config["publisher"]
     """
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}displayDate"
@@ -351,7 +335,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         encoding="iso8601",
         point="start",
     )
-    # date_issued_start.text = start_date
+    # date_issued_start.text = config["start_date"]
 
     date_issued_end = etree.SubElement(
         origin_info,
@@ -359,7 +343,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         encoding="iso8601",
         point="end",
     )
-    # date_issued_end.text = end_date
+    # date_issued_end.text = config["end_date"]
 
     # Language
     language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
@@ -381,7 +365,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     id_element = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="local"
     )
-    id_element.text = identifier
+    id_element.text = config["identifier"]
     """
 
     related_item = etree.SubElement(
@@ -389,7 +373,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     )
     etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
-    ).text = zdb_id
+    ).text = config["zdb_id"]
 
     # Required empty structMap
     structMap = etree.SubElement(mets, "structMap", TYPE="LOGICAL")
@@ -399,7 +383,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         "{http://www.loc.gov/METS/}div",
         ID=f"log_{id:03d}",
         TYPE="newspaper",
-        LABEL=title,
+        LABEL=config["title"],
     )
     etree.SubElement(
         div_newspaper,
@@ -421,7 +405,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     )
     months = set()
     pages_year = []
-    for page in pages:
+    for page in config["pages"]:
         date = datetime.datetime.strptime(page["date"], "%Y-%m-%d")
         if date.year == year:
             months.add(date.month)
@@ -500,14 +484,7 @@ def create_newspaper_issue_mets(
     Create METS/MODS XML for newspaper issues
     """
 
-    # print(f'{config=}')
-    # print(f'{page=}')
-    publisher = config["publisher_digital"]
-    title = config["title"]
     url_base = config["url_base"]
-    urn = config["urn"]
-    zdb_id = config["zdb_id"]
-    zdb_original = config["zdb_original"]
     issue_date = page["date"]
     index = page["index"]
     year = issue_date[:4]
@@ -563,7 +540,7 @@ def create_newspaper_issue_mets(
     ).text = "2024-12-06"
     etree.SubElement(
         origin_info, "{http://www.loc.gov/mods/v3}publisher"
-    ).text = publisher
+    ).text = config["publisher"]
 
     language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
     etree.SubElement(
@@ -596,10 +573,10 @@ def create_newspaper_issue_mets(
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
         source="zdb",
-    ).text = zdb_id
+    ).text = config["zdb_id"]
     etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
-    ).text = zdb_id
+    ).text = config["zdb_id"]
     related_item_original = etree.SubElement(
         related_item,
         "{http://www.loc.gov/mods/v3}relatedItem",
@@ -609,26 +586,26 @@ def create_newspaper_issue_mets(
         related_item_original,
         "{http://www.loc.gov/mods/v3}identifier",
         type="zdb",
-    ).text = zdb_original
+    ).text = config["zdb_original"]
     title_info = etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}titleInfo"
     )
     etree.SubElement(title_info, "{http://www.loc.gov/mods/v3}title").text = (
-        title
+        config["title"]
     )
 
     # Identifier
     id_element = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="urn"
     )
-    id_element.text = urn
+    id_element.text = config["urn"]
     """
     id_element = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="local"
     )
     etree.SubElement(
         id_element, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
-    ).text = zdb_id
+    ).text = config["zdb_id"]
     """
 
     accessCondition = etree.SubElement(
@@ -668,7 +645,7 @@ def create_newspaper_issue_mets(
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
         source="zdb",
-    ).text = zdb_id
+    ).text = config["zdb_id"]
 
     amd_sec = etree.SubElement(
         mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01"
@@ -685,25 +662,25 @@ def create_newspaper_issue_mets(
     xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
     rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
 
-    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = (
-        "Stadt Ladenburg"
-    )
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = (
-        "https://www.ladenburg.de/assets/Themes/website/images/logo.svg"
-    )
+    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config[
+        "owner"
+    ]
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[
+        "owner_logo"
+    ]
     etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = (
-        "https://www.ladenburg.de/"
+        config["owner_site_url"]
     )
     etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = (
-        "digital@ladenburg.world"
+        config["owner_contact"]
     )
-    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = (
-        "https://creativecommons.org/publicdomain/mark/1.0/"
-    )
+    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config[
+        "license"
+    ]
     dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = (
-        "https://digital.ladenburg.world/sru"
-    )
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[
+        "sru_url"
+    ]
 
     # File Section
     fileSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}fileSec")
@@ -776,7 +753,7 @@ def create_newspaper_issue_mets(
         "{http://www.loc.gov/METS/}div",
         ID="log_001",
         TYPE="newspaper",
-        LABEL=title,
+        LABEL=config["title"],
     )
     etree.SubElement(
         div_newspaper,
@@ -915,7 +892,6 @@ def create_mets(config: dict) -> None:
         num_pages = next_index - index
         if num_pages < 0:
             dir = page["dir"]
-            # ~ data/Ladenburger_Wochenblatt/1878/default/
             num_pages = 0
             for next_index in range(index, 99999):
                 filename = (
