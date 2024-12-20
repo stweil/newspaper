@@ -37,6 +37,34 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     amd_sec = etree.SubElement(
         mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01"
     )
+
+    """
+    <digiprovMD ID="digiprov_01">
+      <mdWrap MDTYPE="OTHER" OTHERMDTYPE="DVLINKS">
+        <xmlData>
+            <dv:links>
+              <dv:sru>https://digital.ladenburg.world/sru</dv:sru>
+            </dv:links>
+        </xmlData>
+      </mdWrap>
+    </digiprovMD>
+    """
+
+    digiprov_md = etree.SubElement(
+        amd_sec, "{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01"
+    )
+    md_wrap = etree.SubElement(
+        digiprov_md,
+        "{http://www.loc.gov/METS/}mdWrap",
+        MDTYPE="OTHER",
+        OTHERMDTYPE="DVLINKS",
+    )
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
+    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links")
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[
+        "sru_url"
+    ]
+
     rights_md = etree.SubElement(
         amd_sec, "{http://www.loc.gov/METS/}rightsMD", ID="rights_01"
     )
@@ -262,6 +290,22 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     amd_sec = etree.SubElement(
         mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01"
     )
+
+    digiprov_md = etree.SubElement(
+        amd_sec, "{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01"
+    )
+    md_wrap = etree.SubElement(
+        digiprov_md,
+        "{http://www.loc.gov/METS/}mdWrap",
+        MDTYPE="OTHER",
+        OTHERMDTYPE="DVLINKS",
+    )
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
+    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links")
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[
+        "sru_url"
+    ]
+
     rights_md = etree.SubElement(
         amd_sec, "{http://www.loc.gov/METS/}rightsMD", ID="rights_01"
     )
@@ -650,6 +694,22 @@ def create_newspaper_issue_mets(
     amd_sec = etree.SubElement(
         mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01"
     )
+
+    digiprov_md = etree.SubElement(
+        amd_sec, "{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01"
+    )
+    md_wrap = etree.SubElement(
+        digiprov_md,
+        "{http://www.loc.gov/METS/}mdWrap",
+        MDTYPE="OTHER",
+        OTHERMDTYPE="DVLINKS",
+    )
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
+    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links")
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[
+        "sru_url"
+    ]
+
     rights_md = etree.SubElement(
         amd_sec, "{http://www.loc.gov/METS/}rightsMD", ID="rights_01"
     )
