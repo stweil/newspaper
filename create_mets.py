@@ -82,13 +82,18 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     amd_sec.append(rights_md)
     amd_sec.append(digiprov_md)
 
+    # Kitodo uses classification for collections.
+    for collection in config["collections"]:
+        etree.SubElement(
+            mods,
+            "{http://www.loc.gov/mods/v3}classification",
+            authority=collection["authority"],
+        ).text = collection["classification"]
+
+    # Kitodo can use relatedItem/title for collections.
     relatedItem = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}relatedItem", type="series"
     )
-    titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
-    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
-        "collection"
-    ]
     titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
     etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
         "title"
@@ -270,13 +275,18 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         type="zdb",
     ).text = config["zdb_original"]
 
+    # Kitodo uses classification for collections.
+    for collection in config["collections"]:
+        etree.SubElement(
+            mods,
+            "{http://www.loc.gov/mods/v3}classification",
+            authority=collection["authority"],
+        ).text = collection["classification"]
+
+    # Kitodo can use relatedItem/title for collections.
     relatedItem = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}relatedItem", type="series"
     )
-    titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
-    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
-        "collection"
-    ]
     titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
     etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
         "title"
@@ -423,18 +433,6 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     etree.SubElement(
         related_item, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
     ).text = config["zdb_id"]
-
-    relatedItem = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}relatedItem", type="series"
-    )
-    titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
-    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
-        "collection"
-    ]
-    titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
-    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
-        "title"
-    ]
     """
 
     # Required empty structMap
@@ -645,13 +643,18 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
         "title"
     ]
 
+    # Kitodo uses classification for collections.
+    for collection in config["collections"]:
+        etree.SubElement(
+            mods,
+            "{http://www.loc.gov/mods/v3}classification",
+            authority=collection["authority"],
+        ).text = collection["classification"]
+
+    # Kitodo can use relatedItem/title for collections.
     relatedItem = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}relatedItem", type="series"
     )
-    titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
-    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
-        "collection"
-    ]
     titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
     etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
         "title"
