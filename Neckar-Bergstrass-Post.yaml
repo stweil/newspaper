@@ -1,5 +1,10 @@
 title: Neckar-Bergstraß-Post
+collections: [
+  {authority: ddc, classification: "073 Zeitungen in Deutschland; in Mitteleuropa"},
+  {authority: ldb1, classification: "Neckar-Bergstrass-Post"},
+]
 license: https://creativecommons.org/publicdomain/mark/1.0/
+locale: de_DE.UTF-8
 owner: Stadt Ladenburg
 owner_logo: https://www.ladenburg.de/assets/Themes/website/images/logo.svg
 owner_site_url: https://www.ladenburg.de/
