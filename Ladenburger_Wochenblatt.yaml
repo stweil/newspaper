@@ -1,6 +1,10 @@
 title: Ladenburger Wochenblatt
 collections: [
-  {authority: ddc, classification: "073 Zeitungen in Deutschland; in Mitteleuropa"},
+  {authority: ddc, classification: "ddc:070:073"},
+  {authority: dini, classification: "doc-type:Periodical"},
+  {authority: dini, classification: "doc-type:Text"},
+  {authority: dini, classification: "open_access"},
+  {authority: dini, classification: "status-type:publishedVersion"},
   {authority: ldb1, classification: "Ladenburger Wochenblatt"},
 ]
 license: https://creativecommons.org/publicdomain/mark/1.0/
