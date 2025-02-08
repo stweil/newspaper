@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+# TODO: author
+
 import datetime
 import locale
 import os
@@ -17,6 +19,125 @@ NSMAP = {
     "xlink": "http://www.w3.org/1999/xlink",
     "dv": "http://dfg-viewer.de/",
 }
+
+
+# Administrative Metadaten.
+def mets_amdSec(config):
+    amdSec = etree.Element("{http://www.loc.gov/METS/}amdSec", ID="amd_01")
+    # Order is important here.
+    amdSec.append(mets_rightsMD(config))
+    amdSec.append(mets_digiprovMD(config))
+    return amdSec
+
+
+def mets_digiprovMD(config):
+    digiprovMD = etree.Element("{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01")
+    md_wrap = etree.SubElement(
+        digiprovMD,
+        "{http://www.loc.gov/METS/}mdWrap",
+        MDTYPE="OTHER",
+        OTHERMDTYPE="DVLINKS",
+    )
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
+    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links")
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}presentation").text = config[
+        "url_base"
+    ]
+    return digiprovMD
+
+
+def mets_rightsMD(config):
+    """
+    <mets:rightsMD ID="rights_01">
+      <mets:mdWrap MDTYPE="OTHER" OTHERMDTYPE="DVRIGHTS">
+        <mets:xmlData>
+          <dv:rights>
+            <dv:owner>Stadt Ladenburg</dv:owner>
+            <dv:ownerLogo>https://www.ladenburg.de/assets/Themes/website/images/logo.svg</dv:ownerLogo>
+            <dv:ownerSiteURL>https://www.ladenburg.de/</dv:ownerSiteURL>
+            <dv:ownerContact>digital@ladenburg.world</dv:ownerContact>
+            <dv:license>https://creativecommons.org/publicdomain/mark/1.0/</dv:license>
+            <dv:links>
+              <dv:sru>https://digital.ladenburg.de/sru</dv:sru>
+            </dv:links>
+          </dv:rights>
+        </mets:xmlData>
+      </mets:mdWrap>
+    </mets:rightsMD>
+    """
+    rightsMD = etree.Element("{http://www.loc.gov/METS/}rightsMD", ID="rights_01")
+    md_wrap = etree.SubElement(
+        rightsMD,
+        "{http://www.loc.gov/METS/}mdWrap",
+        MDTYPE="OTHER",
+        OTHERMDTYPE="DVRIGHTS",
+    )
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
+    rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
+    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config["owner"]
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[
+        "owner_logo"
+    ]
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = config[
+        "owner_site_url"
+    ]
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = config[
+        "owner_contact"
+    ]
+    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config["license"]
+    if "sru_url" in config:
+        dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
+        etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[
+            "sru_url"
+        ]
+    return rightsMD
+
+
+def mods_language(config: dict):
+    # Language
+    language = etree.Element("{http://www.loc.gov/mods/v3}language")
+    etree.SubElement(
+        language,
+        "{http://www.loc.gov/mods/v3}languageTerm",
+        authority="iso639-2b",
+        type="code",
+    ).text = "ger"
+    etree.SubElement(
+        language,
+        "{http://www.loc.gov/mods/v3}scriptTerm",
+        authority="iso15924",
+        type="code",
+    ).text = "Latn"
+    return language
+
+
+def mods_name(config: dict):
+    """
+    <mods:name type="personal" authority="gnd">
+      <mods:namePart type="family">Beckher</mods:namePart>
+      <mods:namePart type="given">Daniel</mods:namePart>
+      <mods:role>
+        <mods:roleTerm authority="marcrelator" type="code">aut</mods:roleTerm>
+      </mods:role>
+    </mods:name>
+    """
+    name = etree.Element(
+        "{http://www.loc.gov/mods/v3}name", type="personal", authority="gnd"
+    )
+    etree.SubElement(
+        name, "{http://www.loc.gov/mods/v3}namePart", type="family"
+    ).text = "Weil"
+    etree.SubElement(
+        name, "{http://www.loc.gov/mods/v3}namePart", type="given"
+    ).text = "Stefan"
+    role = etree.SubElement(name, "{http://www.loc.gov/mods/v3}role")
+    etree.SubElement(
+        role,
+        "{http://www.loc.gov/mods/v3}roleTerm",
+        authority="marcrelator",
+        type="code",
+    ).text = "aut"
+    return name
 
 
 def create_newspaper_mets(config: dict, years: list[str]) -> None:
@@ -38,49 +159,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     xmlData = etree.SubElement(mdWrap, "{http://www.loc.gov/METS/}xmlData")
     mods = etree.SubElement(xmlData, "{http://www.loc.gov/mods/v3}mods")
 
-    amd_sec = etree.SubElement(mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01")
-
-    rights_md = etree.Element("{http://www.loc.gov/METS/}rightsMD", ID="rights_01")
-    md_wrap = etree.SubElement(
-        rights_md,
-        "{http://www.loc.gov/METS/}mdWrap",
-        MDTYPE="OTHER",
-        OTHERMDTYPE="DVRIGHTS",
-    )
-    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
-    rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
-    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config["owner"]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[
-        "owner_logo"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = config[
-        "owner_site_url"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = config[
-        "owner_contact"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config["license"]
-    dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config["sru_url"]
-
-    digiprov_md = etree.Element(
-        "{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01"
-    )
-    md_wrap = etree.SubElement(
-        digiprov_md,
-        "{http://www.loc.gov/METS/}mdWrap",
-        MDTYPE="OTHER",
-        OTHERMDTYPE="DVLINKS",
-    )
-    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
-    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}presentation").text = config[
-        "url_base"
-    ]
-
-    # Order is important here.
-    amd_sec.append(rights_md)
-    amd_sec.append(digiprov_md)
+    mets.append(mets_amdSec(config))
 
     # Kitodo uses classification for collections.
     for collection in config["collections"]:
@@ -90,6 +169,9 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
             authority=collection["authority"],
         ).text = collection["classification"]
 
+    mods.append(mods_name(config))
+
+    """
     # Kitodo can use relatedItem/title for collections.
     relatedItem = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}relatedItem", type="series"
@@ -98,6 +180,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
         "title"
     ]
+    """
 
     # Resource type
     type_of_resource = etree.SubElement(
@@ -144,20 +227,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
         )
         date_issued_end.text = config["end_date"]
 
-    # Language
-    language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
-    etree.SubElement(
-        language,
-        "{http://www.loc.gov/mods/v3}languageTerm",
-        authority="iso639-2b",
-        type="code",
-    ).text = "ger"
-    etree.SubElement(
-        language,
-        "{http://www.loc.gov/mods/v3}scriptTerm",
-        authority="iso15924",
-        type="code",
-    ).text = "Latn"
+    mods.append(mods_language(config))
 
     # Identifier
     """
@@ -283,14 +353,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
             authority=collection["authority"],
         ).text = collection["classification"]
 
-    # Kitodo can use relatedItem/title for collections.
-    relatedItem = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}relatedItem", type="series"
-    )
-    titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
-    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
-        "title"
-    ]
+    mods.append(mods_name(config))
 
     etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="urn"
@@ -298,47 +361,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     etree.SubElement(mods, "{http://www.loc.gov/mods/v3}part", order=f"{year}")
 
     # Administrative Metadaten
-    amd_sec = etree.SubElement(mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01")
-
-    rights_md = etree.SubElement(
-        amd_sec, "{http://www.loc.gov/METS/}rightsMD", ID="rights_01"
-    )
-    md_wrap = etree.SubElement(
-        rights_md,
-        "{http://www.loc.gov/METS/}mdWrap",
-        MDTYPE="OTHER",
-        OTHERMDTYPE="DVRIGHTS",
-    )
-    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
-    rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
-    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config["owner"]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[
-        "owner_logo"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = config[
-        "owner_site_url"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = config[
-        "owner_contact"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config["license"]
-    dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config["sru_url"]
-
-    digiprov_md = etree.SubElement(
-        amd_sec, "{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01"
-    )
-    md_wrap = etree.SubElement(
-        digiprov_md,
-        "{http://www.loc.gov/METS/}mdWrap",
-        MDTYPE="OTHER",
-        OTHERMDTYPE="DVLINKS",
-    )
-    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
-    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}presentation").text = config[
-        "url_base"
-    ]
+    mets.append(mets_amdSec(config))
 
     # Resource type
     type_of_resource = etree.SubElement(
@@ -352,6 +375,9 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
 
     # Title info. Kitodo uses title, partNumber and partName.
     titleInfo = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}titleInfo")
+    title = f'{config["title"]} {year}'
+    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = title
+    """
     etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
         "title"
     ]
@@ -360,6 +386,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         f"{year}"
     )
     # etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}partName").text = 'Jahrgang'
+    """
 
     # Origin info
     origin_info = etree.SubElement(
@@ -403,20 +430,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     )
     # date_issued_end.text = config["end_date"]
 
-    # Language
-    language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
-    etree.SubElement(
-        language,
-        "{http://www.loc.gov/mods/v3}languageTerm",
-        authority="iso639-2b",
-        type="code",
-    ).text = "ger"
-    etree.SubElement(
-        language,
-        "{http://www.loc.gov/mods/v3}scriptTerm",
-        authority="iso15924",
-        type="code",
-    ).text = "Latn"
+    mods.append(mods_language(config))
 
     # Identifier
     """
@@ -593,19 +607,7 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
         config["publisher"]
     )
 
-    language = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}language")
-    etree.SubElement(
-        language,
-        "{http://www.loc.gov/mods/v3}languageTerm",
-        authority="iso639-2b",
-        type="code",
-    ).text = "ger"
-    etree.SubElement(
-        language,
-        "{http://www.loc.gov/mods/v3}scriptTerm",
-        authority="iso15924",
-        type="code",
-    ).text = "Latn"
+    mods.append(mods_language(config))
 
     physicalDescription = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}physicalDescription"
@@ -651,14 +653,7 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
             authority=collection["authority"],
         ).text = collection["classification"]
 
-    # Kitodo can use relatedItem/title for collections.
-    relatedItem = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}relatedItem", type="series"
-    )
-    titleInfo = etree.SubElement(relatedItem, "{http://www.loc.gov/mods/v3}titleInfo")
-    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
-        "title"
-    ]
+    mods.append(mods_name(config))
 
     # Identifier
     id_element = etree.SubElement(
@@ -696,7 +691,7 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
 
     # Issue number
     part = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}part", order="1879021702"
+        mods, "{http://www.loc.gov/mods/v3}part", order=date_short
     )
     detail = etree.SubElement(part, "{http://www.loc.gov/mods/v3}detail", type="issue")
     number = etree.SubElement(detail, "{http://www.loc.gov/mods/v3}number")
@@ -711,57 +706,19 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     ).text = f'{config["identifier"]}_{date_short}'
 
     # Title info. Kitodo uses title, partNumber and partName.
+    # Kitodo viewer shows "Titel: title partNumber partName".
+    # Kitodo documents shows "title".
     titleInfo = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}titleInfo")
-    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
-        "title"
-    ]
+    title = f'{config["title"]} {issue_date}'
+    etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = title
+    """
     etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}partNumber").text = (
         issue_date
     )
     # etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}partName").text = 'Ausgabe'
+    """
 
-    amd_sec = etree.SubElement(mets, "{http://www.loc.gov/METS/}amdSec", ID="amd_01")
-
-    rights_md = etree.SubElement(
-        amd_sec, "{http://www.loc.gov/METS/}rightsMD", ID="rights_01"
-    )
-    md_wrap = etree.SubElement(
-        rights_md,
-        "{http://www.loc.gov/METS/}mdWrap",
-        MDTYPE="OTHER",
-        OTHERMDTYPE="DVRIGHTS",
-    )
-    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
-    rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
-
-    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config["owner"]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[
-        "owner_logo"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = config[
-        "owner_site_url"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = config[
-        "owner_contact"
-    ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config["license"]
-    dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config["sru_url"]
-
-    digiprov_md = etree.SubElement(
-        amd_sec, "{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01"
-    )
-    md_wrap = etree.SubElement(
-        digiprov_md,
-        "{http://www.loc.gov/METS/}mdWrap",
-        MDTYPE="OTHER",
-        OTHERMDTYPE="DVLINKS",
-    )
-    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
-    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}presentation").text = config[
-        "url_base"
-    ]
+    mets.append(mets_amdSec(config))
 
     # File Section
     fileSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}fileSec")
