@@ -1,4 +1,6 @@
 title: Ladenburger Wochenblatt
+createdate: "2024-12-11T22:27:00+01:00"
+lastmoddate: "2025-03-26T22:07:30+01:00"
 collections: [
   {authority: ddc, classification: "ddc:070:073"},
   {authority: dini, classification: "doc-type:Periodical"},
@@ -22,23 +24,23 @@ zdb_id: 3202723-0
 zdb_original: 1392918-5
 zdb_url: https://zdb-katalog.de/title.xhtml?idn=018880681
 url_base: https://digital.ladenburg.de/data/Ladenburger_Wochenblatt
-urn: urn:nbn:de:bsz:ldb1-3202723-0-9
+urn: urn:nbn:de:bsz:ldb1-3202723-0
 start_date: "1869-01"
 end_date: "1907-09-27"
 pages: [
-  {dir: "1878", date: "1869-01-30", index: 1, comment: "aus NBP 01.11.1919"},
-  {dir: "1878", date: "1869-04-15", index: 5, comment: "aus Sammlung D"},
-  {dir: "1878", date: "1876-07-15", index: 9, comment: "aus Grundstein Ev. Kirche"},
-  {dir: "1879", date: "1879-08-13", index: 2},
+  {dir: "1878", date: "1869-01-30", index: 1, issue: 9, comment: "aus NBP 01.11.1919"},
+  {dir: "1878", date: "1869-04-15", index: 5, issue: 31, comment: "aus Sammlung D"},
+  {dir: "1878", date: "1876-07-15", index: 9, issue: 57, comment: "aus Grundstein Ev. Kirche"},
+  {dir: "1879", date: "1879-08-13", index: 2, issue: 65},
   {dir: "1879", date: "1879-08-16", index: 6},
   {dir: "1879", date: "1879-08-20", index: 10},
   {dir: "1879", date: "1879-08-23", index: 14},
-  {dir: "1879", date: "1879-08-27", index: 18},
+  {dir: "1879", date: "1879-08-27", index: 18, issue: 69},
   {dir: "1879", date: "1879-08-30", index: 22},
   {dir: "1879", date: "1879-09-03", index: 26},
   {dir: "1879", date: "1879-09-06", index: 30},
   {dir: "1879", date: "1879-09-10", index: 34},
-  {dir: "1879", date: "1879-09-12", index: 38},
+  {dir: "1879", date: "1879-09-12", index: 38, issue: 74},
   {dir: "1879", date: "1879-09-17", index: 42},
   {dir: "1879", date: "1879-09-20", index: 46},
   {dir: "1879", date: "1879-09-24", index: 50},
@@ -68,8 +70,8 @@ pages: [
   {dir: "1879", date: "1879-12-17", index: 146},
   {dir: "1879", date: "1879-12-20", index: 150},
   {dir: "1879", date: "1879-12-24", index: 154},
-  {dir: "1879", date: "1879-12-31", index: 158},
-  {dir: "1880_01_06", date: "1880-01-03", index: 2},
+  {dir: "1879", date: "1879-12-31", index: 158, issue: 104},
+  {dir: "1880_01_06", date: "1880-01-03", index: 2, issue: 1},
   {dir: "1880_01_06", date: "1880-01-07", index: 6},
   {dir: "1880_01_06", date: "1880-01-10", index: 10},
   {dir: "1880_01_06", date: "1880-01-14", index: 14},
@@ -88,16 +90,16 @@ pages: [
   {dir: "1880_01_06", date: "1880-02-28", index: 66},
   {dir: "1880_01_06", date: "1880-03-03", index: 70},
   {dir: "1880_01_06", date: "1880-03-06", index: 74},
-  {dir: "1880_01_06", date: "1880-03-10", index: 78},
+  {dir: "1880_01_06", date: "1880-03-10", index: 78, issue: 20},
   {dir: "1880_01_06", date: "1880-03-13", index: 82},
   {dir: "1880_01_06", date: "1880-03-17", index: 86},
   {dir: "1880_01_06", date: "1880-03-20", index: 90},
-  {dir: "1880_01_06", date: "1880-03-24", index: 94},
-  {dir: "1880_01_06", date: "1880-03-31", index: 98},
+  {dir: "1880_01_06", date: "1880-03-24", index: 94, comment: "Ausgabe 25 fehlt"},
+  {dir: "1880_01_06", date: "1880-03-31", index: 98, issue: 26},
   {dir: "1880_01_06", date: "1880-04-03", index: 102},
   {dir: "1880_01_06", date: "1880-04-07", index: 106},
   {dir: "1880_01_06", date: "1880-04-10", index: 110},
-  {dir: "1880_01_06", date: "1880-04-14", index: 114},
+  {dir: "1880_01_06", date: "1880-04-14", index: 114, issue: 30},
   {dir: "1880_01_06", date: "1880-04-17", index: 118},
   {dir: "1880_01_06", date: "1880-04-21", index: 122},
   {dir: "1880_01_06", date: "1880-04-24", index: 126},
@@ -106,8 +108,8 @@ pages: [
   {dir: "1880_01_06", date: "1880-05-05", index: 138},
   {dir: "1880_01_06", date: "1880-05-08", index: 142},
   {dir: "1880_01_06", date: "1880-05-12", index: 146},
-  {dir: "1880_01_06", date: "1880-05-15", index: 150, comment: "falsches Datum"},
-  {dir: "1880_01_06", date: "1880-05-19", index: 154, comment: "falsches Datum"},
+  {dir: "1880_01_06", date: "1880-05-15", index: 150, issue: 39, comment: "falsche Ausgabe, falsches Datum"},
+  {dir: "1880_01_06", date: "1880-05-19", index: 154, issue: 40, comment: "falsches Datum"},
   {dir: "1880_01_06", date: "1880-05-22", index: 158},
   {dir: "1880_01_06", date: "1880-05-26", index: 162},
   {dir: "1880_01_06", date: "1880-05-29", index: 166},
@@ -171,7 +173,7 @@ pages: [
   {dir: "1880_07_12", date: "1880-12-18", index: 193},
   {dir: "1880_07_12", date: "1880-12-22", index: 197},
   {dir: "1880_07_12", date: "1880-12-25", index: 201},
-  {dir: "1880_07_12", date: "1880-12-29", index: 205},
+  {dir: "1880_07_12", date: "1880-12-29", index: 205, issue: 104},
   {dir: "1881_01_06", date: "1881-01-01", index: 2},
   {dir: "1881_01_06", date: "1881-01-05", index: 6},
   {dir: "1881_01_06", date: "1881-01-08", index: 10},

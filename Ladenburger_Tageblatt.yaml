@@ -1,4 +1,6 @@
 title: Ladenburger Tageblatt
+createdate: "2024-12-11T22:27:00+01:00"
+lastmoddate: "2025-03-26T22:07:30+01:00"
 collections: [
   {authority: ddc, classification: "ddc:070:073"},
   {authority: dini, classification: "doc-type:Periodical"},
@@ -22,7 +24,7 @@ zdb_id: 3202724-2
 zdb_original: 1392920-3
 zdb_url: https://zdb-katalog.de/title.xhtml?idn=018880703
 url_base: https://digital.ladenburg.de/data/Ladenburger_Tageblatt
-urn: urn:nbn:de:bsz:ldb1-3202724-2-5
+urn: urn:nbn:de:bsz:ldb1-3202724-2
 start_date: "1907-10-01"
 end_date: "1919-10-31"
 pages: [
