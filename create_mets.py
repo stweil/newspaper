@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 
-# TODO: author
+"""
+TODO: author
+"""
 
 import datetime
 import locale
@@ -11,7 +13,6 @@ import sys
 import yaml
 from lxml import etree
 
-
 NSMAP = {
     # None: "http://www.loc.gov/METS/",
     "mets": "http://www.loc.gov/METS/",
@@ -19,6 +20,109 @@ NSMAP = {
     "xlink": "http://www.w3.org/1999/xlink",
     "dv": "http://dfg-viewer.de/",
 }
+
+
+def urn_with_check_digit(urn: str) -> str:
+    """
+    Ergänzt eine URN um die Prüfziffer.
+
+    Args:
+        urn (str): Die URN ohne Prüfziffer.
+
+    Returns:
+        str: Die URN mit Prüfziffer (0-9).
+
+    See also:
+        https://nbn-resolving.de/nbnpruefziffer.php
+        http://www.pruefziffernberechnung.de/U/URN.shtml
+        https://www.dnb.de/DE/Professionell/Standardisierung/Standards/_content/urn.html
+        https://d-nb.info/1029114455/34
+    """
+
+    werte = {
+        "0": 1,
+        "1": 2,
+        "2": 3,
+        "3": 4,
+        "4": 5,
+        "5": 6,
+        "6": 7,
+        "7": 8,
+        "8": 9,
+        "9": 41,
+        ":": 17,
+        "A": 18,
+        "B": 14,
+        "C": 19,
+        "D": 15,
+        "E": 16,
+        "F": 21,
+        "G": 22,
+        "H": 23,
+        "I": 24,
+        "J": 25,
+        "K": 42,
+        "L": 26,
+        "M": 27,
+        "N": 13,
+        "O": 28,
+        "P": 29,
+        "Q": 31,
+        "R": 12,
+        "S": 32,
+        "T": 33,
+        "U": 11,
+        "V": 34,
+        "W": 35,
+        "X": 36,
+        "Y": 37,
+        "Z": 38,
+        "-": 39,
+    }
+
+    s = ""
+    for zeichen in urn.upper():
+        s += f"{werte[zeichen]}"
+
+    summe = 0
+    gewichtung = 1
+    for zeichen in s:
+        summe += int(zeichen) * gewichtung
+        gewichtung += 1
+
+    return f"{urn}{(summe // int(s[-1])) % 10}"
+
+
+# Root element
+def mets_root(config):
+    mets = etree.Element("{http://www.loc.gov/METS/}mets", nsmap=NSMAP)
+    """
+  <mets:metsHdr CREATEDATE="2021-08-18T06:08:19.000+02:00" LASTMODDATE="2024-01-14T14:53:24.177+01:00"/>
+  <mets:metsHdr CREATEDATE="2020-05-18T14:58:57" LASTMODDATE="2024-04-22T08:57:50">
+    <mets:agent OTHERTYPE="SOFTWARE" ROLE="CREATOR" TYPE="OTHER">
+      <mets:name>Kitodo - kitodo-ugh-2.1.3-kitodo-ugh-2.1.1-11-g4b06eaa - 30−July−2019</mets:name>
+      <mets:note>Kitodo</mets:note>
+    </mets:agent>
+  </mets:metsHdr>
+    """
+    if "createdate" in config:
+        createdate = config["createdate"]
+        lastmoddate = config["lastmoddate"]
+        metsHdr = etree.SubElement(
+            mets,
+            "{http://www.loc.gov/METS/}metsHdr",
+            CREATEDATE=f"{createdate}",
+            LASTMODDATE=f"{lastmoddate}",
+        )
+        agent = etree.SubElement(
+            metsHdr,
+            "{http://www.loc.gov/METS/}agent",
+            OTHERTYPE="SOFTWARE",
+            ROLE="CREATOR",
+            TYPE="OTHER",
+        )
+        etree.SubElement(agent, "{http://www.loc.gov/METS/}name").text = "create_mets"
+    return mets
 
 
 # Administrative Metadaten.
@@ -93,8 +197,34 @@ def mets_rightsMD(config):
     return rightsMD
 
 
+def mods_originInfo(config: dict):
+    """
+    https://www.loc.gov/standards/mods/userguide/origininfo.html
+    """
+
+    origin_info = etree.Element(
+        "{http://www.loc.gov/mods/v3}originInfo", eventType="publication"
+    )
+    place = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}place")
+    etree.SubElement(place, "{http://www.loc.gov/mods/v3}placeTerm").text = config[
+        "place"
+    ]
+    etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}publisher").text = (
+        config["publisher"]
+    )
+    """
+    etree.SubElement(
+        origin_info, "{http://www.loc.gov/mods/v3}displayDate"
+    ).text = "von-bis"
+    """
+    return origin_info
+
+
 def mods_language(config: dict):
+    """
     # Language
+    https://www.loc.gov/standards/mods/userguide/language.html
+    """
     language = etree.Element("{http://www.loc.gov/mods/v3}language")
     etree.SubElement(
         language,
@@ -113,6 +243,7 @@ def mods_language(config: dict):
 
 def mods_name(config: dict):
     """
+    https://www.loc.gov/standards/mods/userguide/name.html
     <mods:name type="personal" authority="gnd">
       <mods:namePart type="family">Beckher</mods:namePart>
       <mods:namePart type="given">Daniel</mods:namePart>
@@ -124,6 +255,15 @@ def mods_name(config: dict):
     name = etree.Element(
         "{http://www.loc.gov/mods/v3}name", type="personal", authority="gnd"
     )
+    """
+    # Optional: authority, nameIdentifier
+    etree.SubElement(
+        name, "{http://www.loc.gov/mods/v3}nameIdentifier", type="gnd"
+    ).text = "0000"
+    etree.SubElement(
+        name, "{http://www.loc.gov/mods/v3}nameIdentifier", type="orcid"
+    ).text = "0000"
+    """
     etree.SubElement(
         name, "{http://www.loc.gov/mods/v3}namePart", type="family"
     ).text = "Weil"
@@ -151,17 +291,20 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
 
     url_base = config["url_base"]
 
-    mets = etree.Element("{http://www.loc.gov/METS/}mets", nsmap=NSMAP)
+    # Root element
+    mets = mets_root(config)
 
     # Add MODS section
     dmdSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}dmdSec", ID="dmd_01")
     mdWrap = etree.SubElement(dmdSec, "{http://www.loc.gov/METS/}mdWrap", MDTYPE="MODS")
     xmlData = etree.SubElement(mdWrap, "{http://www.loc.gov/METS/}xmlData")
+    # https://www.loc.gov/standards/mods/
     mods = etree.SubElement(xmlData, "{http://www.loc.gov/mods/v3}mods")
 
     mets.append(mets_amdSec(config))
 
     # Kitodo uses classification for collections.
+    # https://www.loc.gov/standards/mods/userguide/classification.html
     for collection in config["collections"]:
         etree.SubElement(
             mods,
@@ -173,6 +316,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
 
     """
     # Kitodo can use relatedItem/title for collections.
+    # https://www.loc.gov/standards/mods/userguide/relateditem.html
     relatedItem = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}relatedItem", type="series"
     )
@@ -183,31 +327,20 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     """
 
     # Resource type
+    # https://www.loc.gov/standards/mods/userguide/typeofresource.html
     type_of_resource = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}typeOfResource"
     )
     type_of_resource.text = "text"
 
     # Genre
+    # https://www.loc.gov/standards/mods/userguide/genre.html
     genre = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}genre")
     genre.text = "newspaper"
 
     # Origin info
-    origin_info = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}originInfo", eventType="publication"
-    )
-    place = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}place")
-    etree.SubElement(place, "{http://www.loc.gov/mods/v3}placeTerm").text = config[
-        "place"
-    ]
-    etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}publisher").text = (
-        config["publisher"]
-    )
-    """
-    etree.SubElement(
-        origin_info, "{http://www.loc.gov/mods/v3}displayDate"
-    ).text = "von-bis"
-    """
+    origin_info = mods_originInfo(config)
+    mods.append(origin_info)
 
     # Date range
     date_issued_start = etree.SubElement(
@@ -230,6 +363,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     mods.append(mods_language(config))
 
     # Identifier
+    # https://www.loc.gov/standards/mods/userguide/identifier.html
     """
     id_element = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="local"
@@ -250,7 +384,9 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
         source="zdb",
     ).text = config["zdb_id"]
 
+    # https://www.loc.gov/standards/mods/userguide/titleinfo.html
     # Title info. Kitodo uses title, partNumber and partName.
+    # https://www.loc.gov/standards/mods/userguide/titleinfo.html
     titleInfo = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}titleInfo")
     etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}title").text = config[
         "title"
@@ -308,7 +444,8 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
 
     url_base = config["url_base"]
 
-    mets = etree.Element("{http://www.loc.gov/METS/}mets", nsmap=NSMAP)
+    # Root element
+    mets = mets_root(config)
 
     # Add MODS section
     dmdSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}dmdSec", ID="dmd_01")
@@ -316,6 +453,17 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     xmlData = etree.SubElement(mdWrap, "{http://www.loc.gov/METS/}xmlData")
     mods = etree.SubElement(xmlData, "{http://www.loc.gov/mods/v3}mods")
 
+    # Origin info
+    origin_info = mods_originInfo(config)
+    mods.append(origin_info)
+    # OAI-PMH needs dateIssued for dc:date.
+    etree.SubElement(
+        origin_info,
+        "{http://www.loc.gov/mods/v3}dateIssued",
+        encoding="iso8601",
+    ).text = f"{year}"
+
+    """
     related_item = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}relatedItem", type="host"
     )
@@ -344,6 +492,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         "{http://www.loc.gov/mods/v3}identifier",
         type="zdb",
     ).text = config["zdb_original"]
+    """
 
     # Kitodo uses classification for collections.
     for collection in config["collections"]:
@@ -355,10 +504,12 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
 
     mods.append(mods_name(config))
 
+    """
     etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="urn"
     ).text = config["urn"]
     etree.SubElement(mods, "{http://www.loc.gov/mods/v3}part", order=f"{year}")
+    """
 
     # Administrative Metadaten
     mets.append(mets_amdSec(config))
@@ -388,47 +539,13 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
     # etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}partName").text = 'Jahrgang'
     """
 
-    # Origin info
-    origin_info = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}originInfo", eventType="publication"
-    )
-    place = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}place")
-    etree.SubElement(place, "{http://www.loc.gov/mods/v3}placeTerm").text = config[
-        "place"
-    ]
-    etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}publisher").text = (
-        config["publisher"]
-    )
-    """
-    etree.SubElement(
-        origin_info, "{http://www.loc.gov/mods/v3}displayDate"
-    ).text = "von-bis"
-    """
-
     # Kitodo uses recordIdentifier for OAI-PMH identifier.
     record_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}recordInfo")
     etree.SubElement(
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
         source="DE-ldb1",
-    ).text = f'{config["identifier"]}_{year}'
-
-    # Date range
-    date_issued_start = etree.SubElement(
-        origin_info,
-        "{http://www.loc.gov/mods/v3}dateIssued",
-        encoding="iso8601",
-        point="start",
-    )
-    # date_issued_start.text = config["start_date"]
-
-    date_issued_end = etree.SubElement(
-        origin_info,
-        "{http://www.loc.gov/mods/v3}dateIssued",
-        encoding="iso8601",
-        point="end",
-    )
-    # date_issued_end.text = config["end_date"]
+    ).text = f'{config["identifier"]}-{year}'
 
     mods.append(mods_language(config))
 
@@ -567,10 +684,10 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     dir = page["dir"]
     locale.setlocale(locale.LC_TIME, config["locale"])
     date_formatted = dt.strftime("%d. %B %Y")
-    date_short_formatted = dt.strftime("%x")
+    # date_short_formatted = dt.strftime("%x")
 
     # Root element
-    mets = etree.Element("{http://www.loc.gov/METS/}mets", nsmap=NSMAP)
+    mets = mets_root(config)
 
     # DMD Section with MODS
     dmdSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}dmdSec", ID="dmd_0001")
@@ -578,12 +695,23 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     xmlData = etree.SubElement(mdWrap, "{http://www.loc.gov/METS/}xmlData")
     mods = etree.SubElement(xmlData, "{http://www.loc.gov/mods/v3}mods")
 
+    # Origin info
+    origin_info = mods_originInfo(config)
+    # OAI-PMH needs dateIssued for dc:date.
+    etree.SubElement(
+        origin_info,
+        "{http://www.loc.gov/mods/v3}dateIssued",
+        encoding="iso8601",
+    ).text = issue_date
+    mods.append(origin_info)
+
     # Add typeOfResource
     type_of_resource = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}typeOfResource"
     )
     type_of_resource.text = "text"
 
+    """
     # Add MODS elements
     origin_info = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}originInfo", eventType="publication"
@@ -606,6 +734,7 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}publisher").text = (
         config["publisher"]
     )
+    """
 
     mods.append(mods_language(config))
 
@@ -656,10 +785,17 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     mods.append(mods_name(config))
 
     # Identifier
-    id_element = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}identifier", type="urn"
-    )
-    id_element.text = config["urn"]
+    if "urn" in config:
+        urn = urn_with_check_digit(f'{config["urn"]}-{date_short}-')
+        id_element = etree.SubElement(
+            mods, "{http://www.loc.gov/mods/v3}identifier", type="urn"
+        )
+        id_element.text = urn
+        id_element = etree.SubElement(
+            mods, "{http://www.loc.gov/mods/v3}identifier", type="purl"
+        )
+        id_element.text = f"https://digital.ladenburg.de/urn/{urn}"
+
     """
     id_element = etree.SubElement(
         mods, "{http://www.loc.gov/mods/v3}identifier", type="local"
@@ -690,9 +826,7 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     accessCondition.text = "open access"
 
     # Issue number
-    part = etree.SubElement(
-        mods, "{http://www.loc.gov/mods/v3}part", order=date_short
-    )
+    part = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}part", order=date_short)
     detail = etree.SubElement(part, "{http://www.loc.gov/mods/v3}detail", type="issue")
     number = etree.SubElement(detail, "{http://www.loc.gov/mods/v3}number")
     number.text = date_formatted
@@ -703,7 +837,7 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
         source="DE-ldb1",
-    ).text = f'{config["identifier"]}_{date_short}'
+    ).text = f'{config["identifier"]}-{date_short}'
 
     # Title info. Kitodo uses title, partNumber and partName.
     # Kitodo viewer shows "Titel: title partNumber partName".
@@ -897,6 +1031,7 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     # Write the tree to a file,
     # specifying the encoding and declaring XML version.
     dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
+    print(f"{dir_base}/mets{date_short}.xml")
     tree.write(
         f"{dir_base}/mets{date_short}.xml",
         pretty_print=True,
@@ -936,7 +1071,7 @@ def create_mets(config: dict) -> None:
                 num_pages = num_pages + 1
                 if not os.path.exists(filename):
                     break
-        date = page["date"]
+        # date = page["date"]
         # print(f"create_newspaper_mets {date} {num_pages}")
         create_newspaper_issue_mets(config, page, num_pages)
         year = int(page["date"][:4])
