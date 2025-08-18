@@ -10,8 +10,13 @@ import os
 import re
 import sys
 
+import lxml
+import lxml.etree
 import yaml
 from lxml import etree
+from typing import Any, List, Mapping
+
+XmlElement = any
 
 NSMAP = {
     # None: "http://www.loc.gov/METS/",
@@ -94,16 +99,16 @@ def urn_with_check_digit(urn: str) -> str:
 
 
 # Root element
-def mets_root(config):
-    mets = etree.Element("{http://www.loc.gov/METS/}mets", nsmap=NSMAP)
+def mets_root(config: Mapping[str, str]) -> XmlElement:
+    mets: XmlElement = lxml.etree.Element("{http://www.loc.gov/METS/}mets", nsmap=NSMAP)
     """
-  <mets:metsHdr CREATEDATE="2021-08-18T06:08:19.000+02:00" LASTMODDATE="2024-01-14T14:53:24.177+01:00"/>
-  <mets:metsHdr CREATEDATE="2020-05-18T14:58:57" LASTMODDATE="2024-04-22T08:57:50">
-    <mets:agent OTHERTYPE="SOFTWARE" ROLE="CREATOR" TYPE="OTHER">
-      <mets:name>Kitodo - kitodo-ugh-2.1.3-kitodo-ugh-2.1.1-11-g4b06eaa - 30−July−2019</mets:name>
-      <mets:note>Kitodo</mets:note>
-    </mets:agent>
-  </mets:metsHdr>
+    <mets:metsHdr CREATEDATE="2021-08-18T06:08:19.000+02:00" LASTMODDATE="2024-01-14T14:53:24.177+01:00"/>
+    <mets:metsHdr CREATEDATE="2020-05-18T14:58:57" LASTMODDATE="2024-04-22T08:57:50">
+        <mets:agent OTHERTYPE="SOFTWARE" ROLE="CREATOR" TYPE="OTHER">
+        <mets:name>Kitodo - kitodo-ugh-2.1.3-kitodo-ugh-2.1.1-11-g4b06eaa - 30−July−2019</mets:name>
+        <mets:note>Kitodo</mets:note>
+        </mets:agent>
+    </mets:metsHdr>
     """
     if "createdate" in config:
         createdate = config["createdate"]
@@ -114,43 +119,43 @@ def mets_root(config):
             CREATEDATE=f"{createdate}",
             LASTMODDATE=f"{lastmoddate}",
         )
-        agent = etree.SubElement(
+        agent = etree.SubElement( # type: ignore
             metsHdr,
             "{http://www.loc.gov/METS/}agent",
             OTHERTYPE="SOFTWARE",
             ROLE="CREATOR",
             TYPE="OTHER",
         )
-        etree.SubElement(agent, "{http://www.loc.gov/METS/}name").text = "create_mets"
-    return mets
+        etree.SubElement(agent, "{http://www.loc.gov/METS/}name").text = "create_mets" # type: ignore
+    return mets # type: ignore
 
 
 # Administrative Metadaten.
-def mets_amdSec(config):
-    amdSec = etree.Element("{http://www.loc.gov/METS/}amdSec", ID="amd_01")
+def mets_amdSec(config: Mapping[str, str]) -> XmlElement:
+    amdSec = etree.Element("{http://www.loc.gov/METS/}amdSec", ID="amd_01") # type: ignore
     # Order is important here.
-    amdSec.append(mets_rightsMD(config))
-    amdSec.append(mets_digiprovMD(config))
-    return amdSec
+    amdSec.append(mets_rightsMD(config)) # type: ignore
+    amdSec.append(mets_digiprovMD(config)) # type: ignore
+    return amdSec # type: ignore
 
 
-def mets_digiprovMD(config):
-    digiprovMD = etree.Element("{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01")
-    md_wrap = etree.SubElement(
+def mets_digiprovMD(config: Mapping[str, str]) -> XmlElement:
+    digiprovMD = etree.Element("{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01") # type: ignore
+    md_wrap = etree.SubElement( # type: ignore
         digiprovMD,
         "{http://www.loc.gov/METS/}mdWrap",
         MDTYPE="OTHER",
         OTHERMDTYPE="DVLINKS",
     )
-    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
-    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links")
-    etree.SubElement(dv_links, "{http://dfg-viewer.de/}presentation").text = config[
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData") # type: ignore
+    dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links") # type: ignore
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}presentation").text = config[ # type: ignore
         "url_base"
     ]
-    return digiprovMD
+    return digiprovMD # type: ignore
 
 
-def mets_rightsMD(config):
+def mets_rightsMD(config: Mapping[str, str]) -> XmlElement:
     """
     <mets:rightsMD ID="rights_01">
       <mets:mdWrap MDTYPE="OTHER" OTHERMDTYPE="DVRIGHTS">
@@ -169,47 +174,47 @@ def mets_rightsMD(config):
       </mets:mdWrap>
     </mets:rightsMD>
     """
-    rightsMD = etree.Element("{http://www.loc.gov/METS/}rightsMD", ID="rights_01")
-    md_wrap = etree.SubElement(
+    rightsMD = etree.Element("{http://www.loc.gov/METS/}rightsMD", ID="rights_01") # type: ignore
+    md_wrap = etree.SubElement( # type: ignore
         rightsMD,
         "{http://www.loc.gov/METS/}mdWrap",
         MDTYPE="OTHER",
         OTHERMDTYPE="DVRIGHTS",
     )
-    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData")
-    rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights")
-    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config["owner"]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[
+    xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData") # type: ignore
+    rights = etree.SubElement(xml_data, "{http://dfg-viewer.de/}rights") # type: ignore
+    etree.SubElement(rights, "{http://dfg-viewer.de/}owner").text = config["owner"] # type: ignore
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerLogo").text = config[ # type: ignore
         "owner_logo"
     ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = config[
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerSiteURL").text = config[ # type: ignore
         "owner_site_url"
     ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = config[
+    etree.SubElement(rights, "{http://dfg-viewer.de/}ownerContact").text = config[ # type: ignore
         "owner_contact"
     ]
-    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config["license"]
+    etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config["license"] # type: ignore
     if "sru_url" in config:
-        dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links")
-        etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[
+        dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links") # type: ignore
+        etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[ # type: ignore
             "sru_url"
         ]
-    return rightsMD
+    return rightsMD # type: ignore
 
 
-def mods_originInfo(config: dict):
+def mods_originInfo(config: Mapping[str, str]) -> XmlElement:
     """
     https://www.loc.gov/standards/mods/userguide/origininfo.html
     """
 
-    origin_info = etree.Element(
+    origin_info = etree.Element( # type: ignore
         "{http://www.loc.gov/mods/v3}originInfo", eventType="publication"
     )
-    place = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}place")
-    etree.SubElement(place, "{http://www.loc.gov/mods/v3}placeTerm").text = config[
+    place = etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}place") # type: ignore
+    etree.SubElement(place, "{http://www.loc.gov/mods/v3}placeTerm").text = config[ # type: ignore
         "place"
     ]
-    etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}publisher").text = (
+    etree.SubElement(origin_info, "{http://www.loc.gov/mods/v3}publisher").text = ( # type: ignore
         config["publisher"]
     )
     """
@@ -217,15 +222,15 @@ def mods_originInfo(config: dict):
         origin_info, "{http://www.loc.gov/mods/v3}displayDate"
     ).text = "von-bis"
     """
-    return origin_info
+    return origin_info # type: ignore
 
 
-def mods_language(config: dict):
+def mods_language(config: Mapping[str, str]) -> XmlElement:
     """
     # Language
     https://www.loc.gov/standards/mods/userguide/language.html
     """
-    language = etree.Element("{http://www.loc.gov/mods/v3}language")
+    language: XmlElement = etree.Element("{http://www.loc.gov/mods/v3}language")
     etree.SubElement(
         language,
         "{http://www.loc.gov/mods/v3}languageTerm",
@@ -241,7 +246,7 @@ def mods_language(config: dict):
     return language
 
 
-def mods_name(config: dict):
+def mods_name(config: Mapping[str, str]) -> XmlElement:
     """
     https://www.loc.gov/standards/mods/userguide/name.html
     <mods:name type="personal" authority="gnd">
@@ -252,7 +257,7 @@ def mods_name(config: dict):
       </mods:role>
     </mods:name>
     """
-    name = etree.Element(
+    name: XmlElement = etree.Element(
         "{http://www.loc.gov/mods/v3}name", type="personal", authority="gnd"
     )
     """
@@ -280,7 +285,7 @@ def mods_name(config: dict):
     return name
 
 
-def create_newspaper_mets(config: dict, years: list[str]) -> None:
+def create_newspaper_mets(config: Any, years: list[int]) -> None:
     """
     Create anchor METS/MODS XML for newspaper titles
 
@@ -295,7 +300,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
     mets = mets_root(config)
 
     # Add MODS section
-    dmdSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}dmdSec", ID="dmd_01")
+    dmdSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}dmdSec", ID="dmd_01") # type: ignore
     mdWrap = etree.SubElement(dmdSec, "{http://www.loc.gov/METS/}mdWrap", MDTYPE="MODS")
     xmlData = etree.SubElement(mdWrap, "{http://www.loc.gov/METS/}xmlData")
     # https://www.loc.gov/standards/mods/
@@ -425,7 +430,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
             },
         )
 
-    xml = etree.tostring(mets, pretty_print=True, encoding="unicode")
+    xml: str = etree.tostring(mets, pretty_print=True, encoding="unicode")
 
     # Save to file
     dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
@@ -433,7 +438,7 @@ def create_newspaper_mets(config: dict, years: list[str]) -> None:
         f.write(xml)
 
 
-def create_newspaper_year_mets(config: dict, year: str) -> None:
+def create_newspaper_year_mets(config: Any, year: int) -> None:
     """
     Create anchor METS/MODS XML for newspaper titles
 
@@ -615,7 +620,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
             LABEL=f"{month:02d}.{year}",
             ORDERLABEL=f"{year}-{month:02d}",
         )
-        days = set()
+        days: set[int] = set()
         pages_month = []
         for page in pages_year:
             date = datetime.datetime.strptime(page["date"], "%Y-%m-%d")
@@ -634,11 +639,11 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
                 date = datetime.datetime.strptime(page["date"], "%Y-%m-%d")
                 if date.day == day:
                     if "label" in page:
-                        issue_label = page["label"]
+                        issue_label: str = page["label"]
                         order = order + 1
                         name = f"{name}-{order}"
                         # print(f"{label=}")
-                    div_day = etree.SubElement(
+                    div_day: XmlElement = etree.SubElement(
                         div_month,
                         "{http://www.loc.gov/METS/}div",
                         ID=f"log_{id:03d}",
@@ -670,7 +675,7 @@ def create_newspaper_year_mets(config: dict, year: str) -> None:
         f.write(xml)
 
 
-def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None:
+def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages: int) -> None:
     """
     Create METS/MODS XML for newspaper issues
     """
@@ -679,7 +684,7 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     issue_date = page["date"]
     dt = datetime.datetime.strptime(issue_date, "%Y-%m-%d")
     date_short = issue_date.replace("-", "")
-    index = page["index"]
+    index = int(page["index"])
     year = issue_date[:4]
     dir = page["dir"]
     locale.setlocale(locale.LC_TIME, config["locale"])
@@ -775,7 +780,8 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     ]
 
     # Kitodo uses classification for collections.
-    for collection in config["collections"]:
+    collections: List[dict[str, str]] = config["collections"]
+    for collection in collections:
         etree.SubElement(
             mods,
             "{http://www.loc.gov/mods/v3}classification",
@@ -1042,25 +1048,25 @@ def create_newspaper_issue_mets(config: dict, page: str, num_pages: int) -> None
     return xml
 
 
-def load_yaml_config(yaml_path):
+def load_yaml_config(yaml_path: str):
     """Load YAML configuration file."""
     with open(yaml_path, "r", encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
-def create_mets(config: dict) -> None:
+def create_mets(config: Any) -> None:
     pages = config["pages"]
     url_base = config["url_base"]
     dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
 
-    years = []
+    years: List[int] = []
     last_year = 0
     for i in range(len(pages)):
         page = pages[i]
-        index = page["index"]
+        index = int(page["index"])
         next_index = 0
         if i + 1 < len(pages):
-            next_index = pages[i + 1]["index"]
+            next_index = int(pages[i + 1]["index"])
         num_pages = next_index - index
         if num_pages < 0:
             dir = page["dir"]
