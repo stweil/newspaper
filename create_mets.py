@@ -157,6 +157,19 @@ def mets_amdSec(config: Mapping[str, str]) -> XmlElement:
 
 
 def mets_digiprovMD(config: Mapping[str, str]) -> XmlElement:
+    """
+    <mets:digiprovMD ID="digiprov_01">
+      <mets:mdWrap MDTYPE="OTHER" OTHERMDTYPE="DVLINKS">
+        <mets:xmlData>
+          <dv:links>
+            <dv:reference>https://zdb-katalog.de/title.xhtml?idn=018880703</dv:reference>
+            <dv:presentation>https://digital.ladenburg.de/data/Ladenburger_Tageblatt</dv:presentation>
+            <dv:sru>https://digital.ladenburg.de/sru</dv:sru>
+          </dv:links>
+        </mets:xmlData>
+      </mets:mdWrap>
+    </mets:digiprovMD>
+    """
     digiprovMD = etree.Element("{http://www.loc.gov/METS/}digiprovMD", ID="digiprov_01") # type: ignore
     md_wrap = etree.SubElement( # type: ignore
         digiprovMD,
@@ -166,9 +179,17 @@ def mets_digiprovMD(config: Mapping[str, str]) -> XmlElement:
     )
     xml_data = etree.SubElement(md_wrap, "{http://www.loc.gov/METS/}xmlData") # type: ignore
     dv_links = etree.SubElement(xml_data, "{http://dfg-viewer.de/}links") # type: ignore
+    # dv:links needs at least one reference to a catalogue record.
+    etree.SubElement(dv_links, "{http://dfg-viewer.de/}reference").text = config[ # type: ignore
+        "zdb_url"
+    ]
     etree.SubElement(dv_links, "{http://dfg-viewer.de/}presentation").text = config[ # type: ignore
         "url_base"
     ]
+    if "sru_url" in config:
+        etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[ # type: ignore
+            "sru_url"
+        ]
     return digiprovMD # type: ignore
 
 
@@ -183,9 +204,6 @@ def mets_rightsMD(config: Mapping[str, str]) -> XmlElement:
             <dv:ownerSiteURL>https://www.ladenburg.de/</dv:ownerSiteURL>
             <dv:ownerContact>digital@ladenburg.world</dv:ownerContact>
             <dv:license>https://creativecommons.org/publicdomain/mark/1.0/</dv:license>
-            <dv:links>
-              <dv:sru>https://digital.ladenburg.de/sru</dv:sru>
-            </dv:links>
           </dv:rights>
         </mets:xmlData>
       </mets:mdWrap>
@@ -211,11 +229,6 @@ def mets_rightsMD(config: Mapping[str, str]) -> XmlElement:
         "owner_contact"
     ]
     etree.SubElement(rights, "{http://dfg-viewer.de/}license").text = config["license"] # type: ignore
-    if "sru_url" in config:
-        dv_links = etree.SubElement(rights, "{http://dfg-viewer.de/}links") # type: ignore
-        etree.SubElement(dv_links, "{http://dfg-viewer.de/}sru").text = config[ # type: ignore
-            "sru_url"
-        ]
     return rightsMD # type: ignore
 
 
@@ -397,14 +410,13 @@ def create_newspaper_mets(config: Any, years: list[int]) -> None:
     )
     id_element.text = config["identifier"]
     """
+    etree.SubElement(
+        mods, "{http://www.loc.gov/mods/v3}identifier", type="zdb"
+    ).text = config["zdb_id"]
 
+    # mods:recordInfo can have only one mods:recordIdentifier.
     record_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}recordInfo")
     add_record_identifier(config, record_info, config["identifier"])
-    etree.SubElement(
-        record_info,
-        "{http://www.loc.gov/mods/v3}recordIdentifier",
-        source="zdb",
-    ).text = config["zdb_id"]
 
     # https://www.loc.gov/standards/mods/userguide/titleinfo.html
     # Title info. Kitodo uses title, partNumber and partName.
@@ -660,12 +672,16 @@ def create_newspaper_year_mets(config: Any, year: int) -> None:
                 date = datetime.datetime.strptime(page["date"], "%Y-%m-%d")
                 if date.day == day:
                     order = order + 1
+                    id = id + 1
                     name = issue_name(page["date"], order)
+                    # Issues of the same day need different labels.
+                    issue_label = label if order == 1 else f"{label} ({order})"
                     div_issue = etree.SubElement(
                         div_day,
                         "{http://www.loc.gov/METS/}div",
+                        ID=f"log_{id:03d}",
                         TYPE="issue",
-                        LABEL=page.get("label", label),
+                        LABEL=page.get("label", issue_label),
                         ORDER=f"{order}",
                     )
                     etree.SubElement(

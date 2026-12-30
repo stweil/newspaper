@@ -15,7 +15,8 @@ The script writes these files:
   thumbnails
 
 If there are more issues of the same day, their file names get the suffix `-2`,
-`-3` and so on.
+`-3` and so on. Their names in the calendar get ` (2)`, ` (3)` and so on after
+the date, if the YAML file gives no `label` for them.
 
 ## Requirements
 
@@ -68,6 +69,7 @@ path is taken from `url_base` without the host name. Example for
 | `access_status` | `open access` (default), `embargoed access`, `restricted access` or `metadata only access` |
 | `identifier`, `record_source` | local record identifier and its source (the source is optional) |
 | `zdb_id`, `zdb_original` | ZDB numbers of the digital and the printed edition |
+| `zdb_url` | web address of the catalogue record, shown by the DFG Viewer |
 | `urn`, `urn_url` | base for URNs and address of a URN resolver (optional) |
 | `sru_url` | address of an SRU interface (optional) |
 | `createdate`, `lastmoddate` | dates for the METS header (optional, only together) |
