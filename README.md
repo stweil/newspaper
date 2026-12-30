@@ -18,6 +18,12 @@ If there are more issues of the same day, their file names get the suffix `-2`,
 `-3` and so on. Their names in the calendar get ` (2)`, ` (3)` and so on after
 the date, if the YAML file gives no `label` for them.
 
+The script writes a file only if it is new or if its content has changed. Such
+a file gets the date and time of the run as `LASTMODDATE` in the METS header.
+All other files are not touched and keep their old `LASTMODDATE`. The script
+prints the names of the written files. To give a new date to all files, delete
+the METS files and start the script again.
+
 ## Requirements
 
 - Python 3.9 or newer
@@ -91,7 +97,7 @@ directory like `sites/ladenburg`, where the scripts are two levels up.
 | `zdb_url` | web address of the catalogue record, shown by the DFG Viewer |
 | `urn`, `urn_url` | base for URNs and address of a URN resolver (optional) |
 | `sru_url` | address of an SRU interface (optional) |
-| `createdate`, `lastmoddate` | dates for the METS header (optional, only together) |
+| `createdate` | creation date for the METS header (optional, without it the files get no header) |
 | `url_base` | public address of the newspaper directory |
 | `locale` | locale for the names of months |
 | `image_offset` | `0` (default) if the first image is number 001, `1` if it is 000 |

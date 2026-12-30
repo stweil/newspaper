@@ -1,6 +1,5 @@
 title: Ladenburger Zeitung
 createdate: "2026-02-22T18:22:00+01:00"
-lastmoddate: "2026-02-22T18:22:00+01:00"
 collections: [
   {authority: ddc, classification: "ddc:070:073"},
   {authority: dini, classification: "doc-type:Periodical"},

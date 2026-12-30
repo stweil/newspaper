@@ -44,6 +44,39 @@ ACCESS_RIGHTS = {
 }
 
 
+# Date and time of this run. Each METS file which is new or which has a new
+# content gets it as LASTMODDATE.
+RUN_DATE = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+LASTMODDATE_PATTERN = re.compile(rb' LASTMODDATE="[^"]*"')
+
+# Number of written and of unchanged METS files.
+file_counts = {"written": 0, "unchanged": 0}
+
+
+def write_mets(filename: str, xml: bytes) -> None:
+    """
+    Write a METS file, but only if it is new or if its content has changed.
+
+    LASTMODDATE is not part of the comparison. So an unchanged file keeps its
+    old LASTMODDATE, and a new or changed file gets the date of this run.
+    """
+    try:
+        with open(filename, "rb") as f:
+            old_xml = f.read()
+    except FileNotFoundError:
+        old_xml = None
+    if old_xml is not None and LASTMODDATE_PATTERN.sub(
+        b"", old_xml
+    ) == LASTMODDATE_PATTERN.sub(b"", xml):
+        file_counts["unchanged"] += 1
+        return
+    print(filename)
+    with open(filename, "wb") as f:
+        f.write(xml)
+    file_counts["written"] += 1
+
+
 def urn_with_check_digit(urn: str) -> str:
     """
     Ergänzt eine URN um die Prüfziffer.
@@ -129,12 +162,12 @@ def mets_root(config: Mapping[str, str]) -> XmlElement:
     """
     if "createdate" in config:
         createdate = config["createdate"]
-        lastmoddate = config["lastmoddate"]
+        # write_mets keeps the old LASTMODDATE if the file does not change.
         metsHdr = etree.SubElement(
             mets,
             "{http://www.loc.gov/METS/}metsHdr",
             CREATEDATE=f"{createdate}",
-            LASTMODDATE=f"{lastmoddate}",
+            LASTMODDATE=RUN_DATE,
         )
         agent = etree.SubElement( # type: ignore
             metsHdr,
@@ -463,8 +496,7 @@ def create_newspaper_mets(config: Any, years: list[int]) -> None:
 
     # Save to file
     dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
-    with open(f"{dir_base}/mets.xml", "w", encoding="utf-8") as f:
-        f.write(xml)
+    write_mets(f"{dir_base}/mets.xml", xml.encode("utf-8"))
 
 
 def create_newspaper_year_mets(config: Any, year: int) -> None:
@@ -697,8 +729,7 @@ def create_newspaper_year_mets(config: Any, year: int) -> None:
 
     # Save to file
     dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
-    with open(f"{dir_base}/mets{year}.xml", "w", encoding="utf-8") as f:
-        f.write(xml)
+    write_mets(f"{dir_base}/mets{year}.xml", xml.encode("utf-8"))
 
 
 def issue_name(issue_date: str, order: int) -> str:
@@ -1091,12 +1122,14 @@ def create_newspaper_issue_mets(
     # Write the tree to a file,
     # specifying the encoding and declaring XML version.
     dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
-    print(f"{dir_base}/mets{name}.xml")
-    tree.write(
+    write_mets(
         f"{dir_base}/mets{name}.xml",
-        pretty_print=True,
-        encoding="UTF-8",
-        xml_declaration=True,
+        etree.tostring(
+            tree,
+            pretty_print=True,
+            encoding="UTF-8",
+            xml_declaration=True,
+        ),
     )
 
     return xml
@@ -1161,6 +1194,10 @@ def create_mets(config: Any) -> None:
             last_year = year
     # print("create_newspaper_mets")
     create_newspaper_mets(config, years)
+    print(
+        f"{file_counts['written']} files written, "
+        f"{file_counts['unchanged']} files unchanged"
+    )
 
 
 def main():
