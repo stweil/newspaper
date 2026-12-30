@@ -423,7 +423,7 @@ def create_newspaper_mets(config: Any, years: list[int]) -> None:
         structMap,
         "{http://www.loc.gov/METS/}div",
         ID=f"log_{id:03d}",
-        ADMID="amd_001",
+        ADMID="amd_01",
         DMDID="dmd_01",
         TYPE="newspaper",
         LABEL=config["title"],
@@ -612,7 +612,7 @@ def create_newspaper_year_mets(config: Any, year: int) -> None:
         "{http://www.loc.gov/METS/}div",
         ID=f"log_{id:03d}",
         DMDID="dmd_01",
-        ADMID="amd_001",
+        ADMID="amd_01",
         TYPE="year",
         ORDERLABEL=f"{year}",
     )
