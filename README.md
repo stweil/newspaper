@@ -25,9 +25,25 @@ the date, if the YAML file gives no `label` for them.
   (pypdf and Pillow are only needed for the PDF script)
 - The locale from the YAML file, for example `de_DE.UTF-8`, must be installed.
 
+## Sites
+
+Each directory in `sites` has the files of one archive. It is the document
+root of a website which needs only a web server for static files.
+
+| Path | Content |
+| --- | --- |
+| `sites/ladenburg/index.html` | start page with links to the DFG Viewer |
+| `sites/ladenburg/*.yaml` | one YAML file for each newspaper |
+| `sites/ladenburg/data/` | directory index for the Apache web server, and the place for images, full text and METS files (these are not in the repository) |
+
+`sites/ladenburg` is the website <https://digital.ladenburg.de/> with the
+newspapers of the Stadtarchiv Ladenburg. To start a new site, copy this
+directory and change the YAML files and the HTML files.
+
 ## Directory structure
 
-All paths are relative to the directory in which the script is started. The
+All paths are relative to the directory in which the script is started. This
+must be the directory of the archive, for example `sites/ladenburg`. The
 path is taken from `url_base` without the host name. Example for
 `url_base: https://example.org/data/Example_Newspaper`:
 
@@ -40,10 +56,13 @@ path is taken from `url_base` without the host name. Example for
 
 ## Usage
 
+Start the scripts in the directory of the archive. The commands here are for a
+directory like `sites/ladenburg`, where the scripts are two levels up.
+
 1. Extract the page images from a PDF file. The target directory must exist.
 
    ```bash
-   ./pypdf_extract_images.py scan.pdf data/Example_Newspaper/1949/default/1949
+   ../../pypdf_extract_images.py scan.pdf data/Example_Newspaper/1949/default/1949
    ```
 
 2. Create the ALTO full text with an OCR program such as Tesseract, and the
@@ -52,7 +71,7 @@ path is taken from `url_base` without the host name. Example for
 3. Create the METS files.
 
    ```bash
-   ./create_mets.py Example_Newspaper.yaml
+   ../../create_mets.py Example_Newspaper.yaml
    ```
 
 ## YAML file
