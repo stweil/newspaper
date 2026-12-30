@@ -27,6 +27,20 @@ NSMAP = {
 }
 
 
+# Names for known licenses. Others need license_name in the YAML file.
+LICENSE_NAMES = {
+    "https://creativecommons.org/publicdomain/mark/1.0/": "Public Domain Mark 1.0",
+}
+
+# https://vocabularies.coar-repositories.org/access_rights/
+ACCESS_RIGHTS = {
+    "open access": "http://purl.org/coar/access_right/c_abf2",
+    "embargoed access": "http://purl.org/coar/access_right/c_f1cf",
+    "restricted access": "http://purl.org/coar/access_right/c_16ec",
+    "metadata only access": "http://purl.org/coar/access_right/c_14cb",
+}
+
+
 def urn_with_check_digit(urn: str) -> str:
     """
     Ergänzt eine URN um die Prüfziffer.
@@ -466,6 +480,7 @@ def create_newspaper_year_mets(config: Any, year: int) -> None:
         origin_info,
         "{http://www.loc.gov/mods/v3}dateIssued",
         encoding="iso8601",
+        keyDate="yes",
     ).text = f"{year}"
 
     """
@@ -631,31 +646,26 @@ def create_newspaper_year_mets(config: Any, year: int) -> None:
         for day in days:
             # print(f"{year}-{month:02d}-{day:02d}")
             id = id + 1
-            issue_label = f"{day:02d}.{month:02d}.{year}"
             label = f"{day:02d}.{month:02d}.{year}"
-            name = f"{year}{month:02d}{day:02d}"
-            order = 1
+            div_day: XmlElement = etree.SubElement(
+                div_month,
+                "{http://www.loc.gov/METS/}div",
+                ID=f"log_{id:03d}",
+                TYPE="day",
+                LABEL=label,
+                ORDERLABEL=f"{year}-{month:02d}-{day:02d}",
+            )
+            order = 0
             for page in pages_month:
                 date = datetime.datetime.strptime(page["date"], "%Y-%m-%d")
                 if date.day == day:
-                    if "label" in page:
-                        issue_label: str = page["label"]
-                        order = order + 1
-                        name = f"{name}-{order}"
-                        # print(f"{label=}")
-                    div_day: XmlElement = etree.SubElement(
-                        div_month,
-                        "{http://www.loc.gov/METS/}div",
-                        ID=f"log_{id:03d}",
-                        TYPE="day",
-                        LABEL=label,
-                        ORDERLABEL=f"{year}-{month:02d}-{day:02d}",
-                    )
+                    order = order + 1
+                    name = issue_name(page["date"], order)
                     div_issue = etree.SubElement(
                         div_day,
                         "{http://www.loc.gov/METS/}div",
                         TYPE="issue",
-                        LABEL=issue_label,
+                        LABEL=page.get("label", label),
                         ORDER=f"{order}",
                     )
                     etree.SubElement(
@@ -675,15 +685,35 @@ def create_newspaper_year_mets(config: Any, year: int) -> None:
         f.write(xml)
 
 
-def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages: int) -> None:
+def issue_name(issue_date: str, order: int) -> str:
+    """
+    Return the name of an issue which is used for file names and identifiers.
+
+    The first issue of a day is named YYYYMMDD, more issues of the same day
+    are named YYYYMMDD-2, YYYYMMDD-3 and so on.
+    """
+    name = issue_date.replace("-", "")
+    return name if order == 1 else f"{name}-{order}"
+
+
+def create_newspaper_issue_mets(
+    config: Any, page: Mapping[str, str], num_pages: int, order: int = 1
+) -> None:
     """
     Create METS/MODS XML for newspaper issues
+
+    Args:
+        config: Configuration from YAML file
+        page: Entry for the issue from the list of pages
+        num_pages: Number of pages of the issue
+        order: Number of the issue among all issues of the same day
     """
 
     url_base = config["url_base"]
     issue_date = page["date"]
     dt = datetime.datetime.strptime(issue_date, "%Y-%m-%d")
     date_short = issue_date.replace("-", "")
+    name = issue_name(issue_date, order)
     index = int(page["index"])
     year = issue_date[:4]
     dir = page["dir"]
@@ -707,6 +737,7 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
         origin_info,
         "{http://www.loc.gov/mods/v3}dateIssued",
         encoding="iso8601",
+        keyDate="yes",
     ).text = issue_date
     mods.append(origin_info)
 
@@ -792,7 +823,7 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
 
     # Identifier
     if "urn" in config:
-        urn = urn_with_check_digit(f'{config["urn"]}-{date_short}-')
+        urn = urn_with_check_digit(f'{config["urn"]}-{name}-')
         id_element = etree.SubElement(
             mods, "{http://www.loc.gov/mods/v3}identifier", type="urn"
         )
@@ -811,25 +842,29 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
     ).text = config["zdb_id"]
     """
 
+    # License and access status, see also mets_rightsMD.
+    license = config["license"]
+    license_name = config.get("license_name", LICENSE_NAMES.get(license, license))
+    access_status = config.get("access_status", "open access")
     accessCondition = etree.SubElement(
         mods,
         "{http://www.loc.gov/mods/v3}accessCondition",
         type="use and reproduction",
         attrib={
-            "{http://www.w3.org/1999/xlink}href": "https://creativecommons.org/publicdomain/mark/1.0/"
+            "{http://www.w3.org/1999/xlink}href": license
         },
     )
-    accessCondition.text = "Public Domain Mark 1.0"
+    accessCondition.text = license_name
     accessCondition = etree.SubElement(
         mods,
         "{http://www.loc.gov/mods/v3}accessCondition",
         type="restriction on access",
         attrib={
-            "{http://www.w3.org/1999/xlink}href": "http://purl.org/coar/access_right/c_abf2",
+            "{http://www.w3.org/1999/xlink}href": ACCESS_RIGHTS[access_status],
             "displayLabel": "Access Status",
         },
     )
-    accessCondition.text = "open access"
+    accessCondition.text = access_status
 
     # Issue number
     part = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}part", order=date_short)
@@ -843,7 +878,7 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
         source="DE-ldb1",
-    ).text = f'{config["identifier"]}-{date_short}'
+    ).text = f'{config["identifier"]}-{name}'
 
     # Title info. Kitodo uses title, partNumber and partName.
     # Kitodo viewer shows "Titel: title partNumber partName".
@@ -863,6 +898,9 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
     # File Section
     fileSec = etree.SubElement(mets, "{http://www.loc.gov/METS/}fileSec")
 
+    # Image number = index - image_offset (see count_pages).
+    offset = int(config.get("image_offset", 0))
+
     # Images FileGrp
     fileGrp_images = etree.SubElement(
         fileSec, "{http://www.loc.gov/METS/}fileGrp", USE="DEFAULT"
@@ -873,13 +911,14 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
             "{http://www.loc.gov/METS/}file",
             ID=f"FILE_{i + 1:04d}_DEFAULT",
             MIMETYPE="image/jpeg",
+            ##MIMETYPE="image/png",
         )
         etree.SubElement(
             file_elem,
             "{http://www.loc.gov/METS/}FLocat",
             attrib={
                 "LOCTYPE": "URL",
-                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/default/{dir}-{i + index - 1:03d}.jpg",
+                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/default/{dir}-{i + index - offset:03d}.jpg",
             },
         )
 
@@ -899,7 +938,7 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
             "{http://www.loc.gov/METS/}FLocat",
             attrib={
                 "LOCTYPE": "URL",
-                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/alto/{dir}-{i + index - 1:03d}.xml",
+                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/alto/{dir}-{i + index - offset:03d}.xml",
             },
         )
 
@@ -912,13 +951,14 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
             "{http://www.loc.gov/METS/}file",
             ID=f"FILE_{i + 1:04d}_THUMBS",
             MIMETYPE="image/jpeg",
+            ##MIMETYPE="image/png",
         )
         etree.SubElement(
             file_elem,
             "{http://www.loc.gov/METS/}FLocat",
             attrib={
                 "LOCTYPE": "URL",
-                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/thumbs/{dir}-{i + index - 1:03d}.jpg",
+                "{http://www.w3.org/1999/xlink}href": f"{url_base}/{dir}/thumbs/{dir}-{i + index - offset:03d}.jpg",
             },
         )
 
@@ -1037,9 +1077,9 @@ def create_newspaper_issue_mets(config: Any, page: Mapping[str, str], num_pages:
     # Write the tree to a file,
     # specifying the encoding and declaring XML version.
     dir_base = re.search(r"//[^/]+/(.*)", url_base).group(1)
-    print(f"{dir_base}/mets{date_short}.xml")
+    print(f"{dir_base}/mets{name}.xml")
     tree.write(
-        f"{dir_base}/mets{date_short}.xml",
+        f"{dir_base}/mets{name}.xml",
         pretty_print=True,
         encoding="UTF-8",
         xml_declaration=True,
@@ -1054,6 +1094,30 @@ def load_yaml_config(yaml_path: str):
         return yaml.safe_load(f)
 
 
+def count_pages(config: Any, dir_base: str, page: Mapping[str, str]) -> int:
+    """
+    Count the existing images from the first page of an issue to the last image
+    in the directory. Used for the last issue in each directory.
+
+    The optional configuration value image_offset is the difference between
+    index and image number: 0 (default) if index 1 is image 001,
+    1 if index 1 is image 000.
+    """
+    dir = page["dir"]
+    first = int(page["index"]) - int(config.get("image_offset", 0))
+    num_pages = 0
+    while os.path.exists(
+        f"{dir_base}/{dir}/default/{dir}-{first + num_pages:03d}.jpg"
+    ):
+        num_pages = num_pages + 1
+    if num_pages == 0:
+        print(
+            f"Warning: no images found for {page['date']} in {dir_base}/{dir}/default",
+            file=sys.stderr,
+        )
+    return num_pages
+
+
 def create_mets(config: Any) -> None:
     pages = config["pages"]
     url_base = config["url_base"]
@@ -1061,25 +1125,20 @@ def create_mets(config: Any) -> None:
 
     years: List[int] = []
     last_year = 0
+    # Number of issues for each date.
+    orders: dict[str, int] = {}
     for i in range(len(pages)):
         page = pages[i]
         index = int(page["index"])
-        next_index = 0
-        if i + 1 < len(pages):
-            next_index = int(pages[i + 1]["index"])
-        num_pages = next_index - index
-        if num_pages < 0:
-            dir = page["dir"]
-            num_pages = 0
-            for next_index in range(index, 99999):
-                filename = f"{dir_base}/{dir}/default/{dir}-{next_index:03d}.jpg"
-                # ~ print(filename)
-                num_pages = num_pages + 1
-                if not os.path.exists(filename):
-                    break
+        if i + 1 < len(pages) and pages[i + 1]["dir"] == page["dir"]:
+            num_pages = int(pages[i + 1]["index"]) - index
+        else:
+            num_pages = count_pages(config, dir_base, page)
+        order = orders.get(page["date"], 0) + 1
+        orders[page["date"]] = order
         # date = page["date"]
         # print(f"create_newspaper_mets {date} {num_pages}")
-        create_newspaper_issue_mets(config, page, num_pages)
+        create_newspaper_issue_mets(config, page, num_pages, order)
         year = int(page["date"][:4])
         if year != last_year:
             # print(f"create_newspaper_year_mets {year=}")

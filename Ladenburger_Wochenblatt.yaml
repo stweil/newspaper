@@ -24,6 +24,8 @@ zdb_id: 3202723-0
 zdb_original: 1392918-5
 zdb_url: https://zdb-katalog.de/title.xhtml?idn=018880681
 url_base: https://digital.ladenburg.de/data/Ladenburger_Wochenblatt
+# First image of each directory is number 000.
+image_offset: 1
 urn: urn:nbn:de:bsz:ldb1-3202723-0
 start_date: "1869-01"
 end_date: "1907-09-27"
