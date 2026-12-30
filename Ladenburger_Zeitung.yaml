@@ -19,6 +19,8 @@ owner_contact: digital@ladenburg.world
 place: Ladenburg
 publisher: Nerlinger, Weik
 publisher_digital: Stadtarchiv Ladenburg
+editor_digital: Stefan Weil
+record_source: DE-ldb1
 identifier: 3202802-7
 sru_url: https://digital.ladenburg.de/sru
 zdb_id: 3202802-7
@@ -26,6 +28,7 @@ zdb_original: 1392940-9
 zdb_url: https://zdb-katalog.de/title.xhtml?idn=018880878
 url_base: https://digital.ladenburg.de/data/Ladenburger_Zeitung
 urn: urn:nbn:de:bsz:ldb1-3202802-7
+urn_url: https://digital.ladenburg.de/urn/
 start_date: "1949-03-04"
 _end_date: "20xx-xx-xx"
 pages: [

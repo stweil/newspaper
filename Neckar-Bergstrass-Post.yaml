@@ -18,6 +18,8 @@ owner_contact: digital@ladenburg.world
 place: Ladenburg
 publisher: Nerlinger
 publisher_digital: Stadtarchiv Ladenburg
+editor_digital: Stefan Weil
+record_source: DE-ldb1
 identifier: 3202791-6
 sru_url: https://digital.ladenburg.de/sru
 zdb_id: 3202791-6
@@ -27,6 +29,7 @@ url_base: https://digital.ladenburg.de/data/Neckar-Bergstrass-Post
 # First image of each directory is number 000.
 image_offset: 1
 urn: urn:nbn:de:bsz:ldb1-3202791-6
+urn_url: https://digital.ladenburg.de/urn/
 start_date: "1919-11-01"
 end_date: "1941-05-31"
 pages: [

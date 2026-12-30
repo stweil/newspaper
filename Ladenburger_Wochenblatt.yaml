@@ -18,6 +18,8 @@ owner_contact: digital@ladenburg.world
 place: Ladenburg
 publisher: Diesbach, Molitor, Nerlinger
 publisher_digital: Stadtarchiv Ladenburg
+editor_digital: Stefan Weil
+record_source: DE-ldb1
 identifier: 3202723-0
 sru_url: https://digital.ladenburg.de/sru
 zdb_id: 3202723-0
@@ -27,6 +29,7 @@ url_base: https://digital.ladenburg.de/data/Ladenburger_Wochenblatt
 # First image of each directory is number 000.
 image_offset: 1
 urn: urn:nbn:de:bsz:ldb1-3202723-0
+urn_url: https://digital.ladenburg.de/urn/
 start_date: "1869-01"
 end_date: "1907-09-27"
 pages: [

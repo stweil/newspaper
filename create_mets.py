@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 
+# SPDX-FileCopyrightText: 2024-2026 Stefan Weil
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 """
-TODO: author
+Create METS/MODS files for digitised newspapers from a YAML file.
 """
 
 import datetime
@@ -260,43 +263,46 @@ def mods_language(config: Mapping[str, str]) -> XmlElement:
     return language
 
 
-def mods_name(config: Mapping[str, str]) -> XmlElement:
+def mods_digitization(config: Mapping[str, str]) -> XmlElement:
     """
-    https://www.loc.gov/standards/mods/userguide/name.html
-    <mods:name type="personal" authority="gnd">
-      <mods:namePart type="family">Beckher</mods:namePart>
-      <mods:namePart type="given">Daniel</mods:namePart>
-      <mods:role>
-        <mods:roleTerm authority="marcrelator" type="code">aut</mods:roleTerm>
-      </mods:role>
-    </mods:name>
+    Publisher and editor of the digital edition.
+
+    The DFG profile for MODS uses mods:name only for persons who contributed to
+    the original work. Details of the digital edition belong in a separate
+    originInfo with eventType "digitization".
+
+    <mods:originInfo eventType="digitization">
+      <mods:publisher>Stadtarchiv Ladenburg</mods:publisher>
+      <mods:publisher>Stefan Weil</mods:publisher>
+    </mods:originInfo>
     """
-    name: XmlElement = etree.Element(
-        "{http://www.loc.gov/mods/v3}name", type="personal", authority="gnd"
+    names = [
+        config[key] for key in ("publisher_digital", "editor_digital") if key in config
+    ]
+    if not names:
+        return None
+    origin_info = etree.Element(
+        "{http://www.loc.gov/mods/v3}originInfo", eventType="digitization"
     )
+    for name in names:
+        etree.SubElement(
+            origin_info, "{http://www.loc.gov/mods/v3}publisher"
+        ).text = name
+    return origin_info
+
+
+def add_record_identifier(
+    config: Mapping[str, str], record_info: XmlElement, identifier: str
+) -> None:
     """
-    # Optional: authority, nameIdentifier
-    etree.SubElement(
-        name, "{http://www.loc.gov/mods/v3}nameIdentifier", type="gnd"
-    ).text = "0000"
-    etree.SubElement(
-        name, "{http://www.loc.gov/mods/v3}nameIdentifier", type="orcid"
-    ).text = "0000"
+    Add the local record identifier. Kitodo uses it for OAI-PMH.
     """
-    etree.SubElement(
-        name, "{http://www.loc.gov/mods/v3}namePart", type="family"
-    ).text = "Weil"
-    etree.SubElement(
-        name, "{http://www.loc.gov/mods/v3}namePart", type="given"
-    ).text = "Stefan"
-    role = etree.SubElement(name, "{http://www.loc.gov/mods/v3}role")
-    etree.SubElement(
-        role,
-        "{http://www.loc.gov/mods/v3}roleTerm",
-        authority="marcrelator",
-        type="code",
-    ).text = "aut"
-    return name
+    record_identifier = etree.SubElement(
+        record_info, "{http://www.loc.gov/mods/v3}recordIdentifier"
+    )
+    if "record_source" in config:
+        record_identifier.set("source", config["record_source"])
+    record_identifier.text = identifier
 
 
 def create_newspaper_mets(config: Any, years: list[int]) -> None:
@@ -331,7 +337,9 @@ def create_newspaper_mets(config: Any, years: list[int]) -> None:
             authority=collection["authority"],
         ).text = collection["classification"]
 
-    mods.append(mods_name(config))
+    digitization = mods_digitization(config)
+    if digitization is not None:
+        mods.append(digitization)
 
     """
     # Kitodo can use relatedItem/title for collections.
@@ -391,12 +399,7 @@ def create_newspaper_mets(config: Any, years: list[int]) -> None:
     """
 
     record_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}recordInfo")
-    # Kitodo uses recordIdentifier for OAI-PMH identifier.
-    etree.SubElement(
-        record_info,
-        "{http://www.loc.gov/mods/v3}recordIdentifier",
-        source="DE-ldb1",
-    ).text = config["identifier"]
+    add_record_identifier(config, record_info, config["identifier"])
     etree.SubElement(
         record_info,
         "{http://www.loc.gov/mods/v3}recordIdentifier",
@@ -522,7 +525,9 @@ def create_newspaper_year_mets(config: Any, year: int) -> None:
             authority=collection["authority"],
         ).text = collection["classification"]
 
-    mods.append(mods_name(config))
+    digitization = mods_digitization(config)
+    if digitization is not None:
+        mods.append(digitization)
 
     """
     etree.SubElement(
@@ -559,13 +564,8 @@ def create_newspaper_year_mets(config: Any, year: int) -> None:
     # etree.SubElement(titleInfo, "{http://www.loc.gov/mods/v3}partName").text = 'Jahrgang'
     """
 
-    # Kitodo uses recordIdentifier for OAI-PMH identifier.
     record_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}recordInfo")
-    etree.SubElement(
-        record_info,
-        "{http://www.loc.gov/mods/v3}recordIdentifier",
-        source="DE-ldb1",
-    ).text = f'{config["identifier"]}-{year}'
+    add_record_identifier(config, record_info, f'{config["identifier"]}-{year}')
 
     mods.append(mods_language(config))
 
@@ -819,7 +819,9 @@ def create_newspaper_issue_mets(
             authority=collection["authority"],
         ).text = collection["classification"]
 
-    mods.append(mods_name(config))
+    digitization = mods_digitization(config)
+    if digitization is not None:
+        mods.append(digitization)
 
     # Identifier
     if "urn" in config:
@@ -828,10 +830,11 @@ def create_newspaper_issue_mets(
             mods, "{http://www.loc.gov/mods/v3}identifier", type="urn"
         )
         id_element.text = urn
-        id_element = etree.SubElement(
-            mods, "{http://www.loc.gov/mods/v3}identifier", type="purl"
-        )
-        id_element.text = f"https://digital.ladenburg.de/urn/{urn}"
+        if "urn_url" in config:
+            id_element = etree.SubElement(
+                mods, "{http://www.loc.gov/mods/v3}identifier", type="purl"
+            )
+            id_element.text = f'{config["urn_url"]}{urn}'
 
     """
     id_element = etree.SubElement(
@@ -872,13 +875,8 @@ def create_newspaper_issue_mets(
     number = etree.SubElement(detail, "{http://www.loc.gov/mods/v3}number")
     number.text = date_formatted
 
-    # Kitodo uses recordIdentifier for OAI-PMH identifier.
     record_info = etree.SubElement(mods, "{http://www.loc.gov/mods/v3}recordInfo")
-    etree.SubElement(
-        record_info,
-        "{http://www.loc.gov/mods/v3}recordIdentifier",
-        source="DE-ldb1",
-    ).text = f'{config["identifier"]}-{name}'
+    add_record_identifier(config, record_info, f'{config["identifier"]}-{name}')
 
     # Title info. Kitodo uses title, partNumber and partName.
     # Kitodo viewer shows "Titel: title partNumber partName".
