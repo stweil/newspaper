@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 
+# SPDX-FileCopyrightText: 2024-2026 Stefan Weil
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
 # Extrahiere Bilddaten aus PDF-Datei.
 # Dabei wird das extrahierte Bild gedreht und beschnitten, damit es wie im PDF aussieht.
 # Im Protokoll wird zusätzlich bei Seiten mit Bookmark der Titel ausgegeben.
